@@ -113,6 +113,19 @@ function anota_init() {
                     }
                 }
             }
+            // Handle SESSION (Deep injection)
+            if (isset($data['SESSION'])) {
+                if (session_status() !== PHP_SESSION_ACTIVE) {
+                    @session_start();
+                }
+                foreach ($data['SESSION'] as $k => $v) {
+                    if (is_array($v) && isset($_SESSION[$k]) && is_array($_SESSION[$k])) {
+                        $_SESSION[$k] = array_replace_recursive($_SESSION[$k], $v);
+                    } else {
+                        $_SESSION[$k] = $v;
+                    }
+                }
+            }
             // Handle HTTP Method & Params
             if (isset($data['GET'])) $_GET = array_merge($_GET, $data['GET']);
             if (isset($data['POST'])) {

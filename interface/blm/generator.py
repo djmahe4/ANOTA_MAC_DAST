@@ -52,16 +52,21 @@ class BLMGenerator:
         try:
             # Ensure mandatory metadata is present
             from datetime import datetime
+            import uuid
+            if "trace_id" not in telemetry_item or not telemetry_item["trace_id"]:
+                telemetry_item["trace_id"] = f"trace-{uuid.uuid4().hex[:8]}"
             if "timestamp" not in telemetry_item or not telemetry_item["timestamp"]:
                 telemetry_item["timestamp"] = datetime.now().isoformat()
             if "source" not in telemetry_item:
                 telemetry_item["source"] = "unknown"
-
             # 1. Save raw observation
             self.db.save_observation(telemetry_item)
 
             # 2. Update Vector Index (Agentic & Async)
-            content_to_index = f"{json.dumps(telemetry_item.get('state', {}))} {json.dumps(telemetry_item.get('events', []))}"
+            # Extract high-signal components for indexing, explicitly excluding noisy telemetry like 'server'
+            state = telemetry_item.get("state", {})
+            high_signal_state = {k: v for k, v in state.items() if k not in ["server", "shell", "windowid"]}
+            content_to_index = f"{json.dumps(high_signal_state)} {json.dumps(telemetry_item.get('events', []))}"
             try:
                 await self.memory.add_vector_index_agentic(telemetry_item["trace_id"], content_to_index)
             except Exception as e:

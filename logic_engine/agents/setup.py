@@ -79,7 +79,7 @@ class SetupAgent:
                         
                         if proc.poll() is None:
                             # 3. Create Database and User
-                            sql = f"CREATE DATABASE IF NOT EXISTS {dbname}; CREATE USER IF NOT EXISTS '{user}'@'localhost' IDENTIFIED BY '{passwd}'; GRANT ALL PRIVILEGES ON {dbname}.* TO '{user}'@'localhost'; FLUSH PRIVILEGES;"
+                            sql = f"CREATE DATABASE IF NOT EXISTS {dbname}; CREATE USER IF NOT EXISTS '{user}'@'%' IDENTIFIED BY '{passwd}'; CREATE USER IF NOT EXISTS '{user}'@'localhost' IDENTIFIED BY '{passwd}'; GRANT ALL PRIVILEGES ON {dbname}.* TO '{user}'@'%'; GRANT ALL PRIVILEGES ON {dbname}.* TO '{user}'@'localhost'; FLUSH PRIVILEGES;"
                             subprocess.run([
                                 "mysql", f"-S{sock_file}", "-u", "root", "-e", sql
                             ], check=True)

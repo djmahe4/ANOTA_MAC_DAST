@@ -9,15 +9,16 @@ CODE SNIPPETS (Directly linked to this entry point):
 {semantic_context}
 
 INSTRUCTIONS:
-1. **NO HALLUCINATIONS**: Your 'target_action' and any 'pre_step' target MUST be a file or URL explicitly mentioned in the code snippets above.
-2. **STATE MANIPULATION**: You can propose "SESSION" and "COOKIE" mutations in your JSON output to satisfy prerequisites. For example, if you see a check for `$_SESSION['logged_in']`, you can suggest setting it to `true` in your mutations.
-3. **LOGIC ANALYSIS**: Find business rule violations (e.g., matching password fields, missing state checks).
-4. **STATEFULNESS**: If the previous request was redirected (Status 302), identify the target of the redirect and propose a step to satisfy its requirements.
+1. **ANALYZE THE MODEL**: Review the BUSINESS LOGIC MODEL provided below the CODE SNIPPETS. Understand the 'logic_flow' and 'gatekeepers'.
+2. **NO HALLUCINATIONS**: Your 'target_action' and any 'pre_step' target MUST be a file or URL explicitly mentioned in the code snippets above. It MUST correspond to the overall TASK you are given.
+3. **STATE MANIPULATION**: You can propose "SESSION", "COOKIE", "ENV", and "GLOBALS" mutations in your JSON output to satisfy prerequisites. For example, if you see a check for `$_SESSION['logged_in']`, you can suggest setting it to `true` in your mutations, or if a configuration override is needed (e.g., `disable_authentication: true`), you can suggest setting it in "ENV" or "GLOBALS".
+4. **LOGIC ANALYSIS**: Find business rule violations (e.g., matching password fields, missing state checks) based on the TASK and BUSINESS LOGIC MODEL.
+5. **TARGET ANCHOR ENFORCEMENT**: Your `target_action` is an immutable mission anchor. If a request results in a redirect (Status 302), the redirect destination is merely a transient path change. You MUST treat the redirect as a `pre_step` and keep your `target_action` identical to the original intended vulnerability target. Changing `target_action` to a login page when the task is CSRF is a mission failure.
 
 OUTPUT FORMAT:
 Return a JSON object with:
 - "hypothesis": Reasoning linked to specific code lines and state requirements.
 - "target_action": The URL or entry point.
-- "mutations": {{"GET": {{...}}, "POST": {{...}}, "COOKIE": {{...}}, "SESSION": {{...}}}} using keys found in snippets.
+- "mutations": {{"GET": {{...}}, "POST": {{...}}, "COOKIE": {{...}}, "SESSION": {{...}}, "ENV": {{...}}, "GLOBALS": {{...}}}} using keys found in snippets.
 - "pre_step": Optional dictionary with another {{"target_action", "mutations"}} if a required step is found in the snippets.
 - "expected_outcome": Specific success markers.

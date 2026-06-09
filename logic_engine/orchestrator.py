@@ -15,6 +15,7 @@ from logic_engine.agents.validator import ValidatorAgent
 from logic_engine.agents.executor import AttackExecutor
 from logic_engine.agents.repro_gen import ReproGenerator
 from logic_engine.agents.discovery import DiscoveryAgent
+from logic_engine.agents.logic_model import LogicModelingAgent
 from logic_engine.agents.knowledge import KnowledgeAgent
 from interface.memory.projector import KnowledgeProjector
 
@@ -22,8 +23,10 @@ from interface.memory.projector import KnowledgeProjector
 class AgentState(TypedDict):
     task: str
     trace_id: str
+    original_trace_id: str
     target_script: str
     context: dict
+    blm: dict
     attack_hypothesis: dict
     execution_result: dict
     verdict: dict
@@ -44,6 +47,7 @@ class AgentOrchestrator:
         self.memory = MemoryController(self.db, self.codebase)
         self.generator = BLMGenerator(db_path=db_path, memory_controller=self.memory)
         self.discovery_agent = DiscoveryAgent(self.memory)
+        self.logic_model_agent = LogicModelingAgent(self.memory)
         self.attack_gen = AttackGenerator(self.memory)
         self.validator = ValidatorAgent()
         self.repro_gen = ReproGenerator()
@@ -53,24 +57,62 @@ class AgentOrchestrator:
         self.llm = AgentConfig.get_llm("reasoning")
         self._setup_graph()
 
+    async def static_discovery(self, state: AgentState):
+        """
+        Phase 1: Queries codebase-memory-mcp to extract the Business Logic Model
+        before any dynamic execution occurs. Populates the Vault.
+        """
+        import os
+        import json
+        
+        target = state.get("target_script", "")
+        # Use codebase MCP to get architecture and structural dependencies
+        architecture = self.memory.codebase.get_architecture()
+        deps = self.memory.codebase.search(query=f"dependencies of {target}", search_type="graph") if target else []
+        
+        # Construct the initial static BLM
+        blm_data = {
+            "target": target,
+            "architecture": architecture,
+            "structural_dependencies": deps
+        }
+        
+        # Ensure Vault directories exist
+        os.makedirs("Vault/States", exist_ok=True)
+        
+        # Populate Vault
+        vault_path = "Vault/States/business_logic_model.json"
+        with open(vault_path, "w") as f:
+            json.dump(blm_data, f, indent=2)
+            
+        state["next_action"] = "analyze_trace" # Move to analysis phase
+        return state
+
     def _setup_graph(self):
         workflow = StateGraph(AgentState)
-
         # Define Nodes
+        workflow.add_node("static_discovery", self.static_discovery)
         workflow.add_node("analyze_trace", self.analyze_trace)
         workflow.add_node("discovery", self.discovery)
+        workflow.add_node("logic_modeling", self.logic_modeling)
         workflow.add_node("generate_attack", self.generate_attack)
         workflow.add_node("validate_attack", self.validate_attack)
         workflow.add_node("promote_knowledge", self.promote_knowledge)
-
-        # Define Edges
-        workflow.set_entry_point("analyze_trace")
-        workflow.add_edge("analyze_trace", "discovery")
-        workflow.add_edge("discovery", "generate_attack")
-        workflow.add_edge("generate_attack", "validate_attack")
-        workflow.add_edge("validate_attack", "promote_knowledge")
-        workflow.add_edge("promote_knowledge", END)
-
+        # Helper for conditional routing
+        def router(state):
+            next_node = state.get("next_action")
+            if next_node == "END" or not next_node:
+                return END
+            return next_node
+        # Define Edges: Static Discovery is the new entry point
+        workflow.set_entry_point("static_discovery")
+        workflow.add_conditional_edges("static_discovery", router)
+        workflow.add_conditional_edges("analyze_trace", router)
+        workflow.add_conditional_edges("discovery", router)
+        workflow.add_conditional_edges("logic_modeling", router)
+        workflow.add_conditional_edges("generate_attack", router)
+        workflow.add_conditional_edges("validate_attack", router)
+        workflow.add_conditional_edges("promote_knowledge", router)
         self.app = workflow.compile()
 
     def _log_agent_turn(self, node_name, state, output):
@@ -104,158 +146,222 @@ class AgentOrchestrator:
         """
         Agent node: Examines a dynamic execution trace and static code hints.
         """
-        trace_id = state["trace_id"]
-        context = self.memory.get_context_for_trace(trace_id)
-        res = {
-            "context": context,
-            "next_action": "attack"
-        }
-        self._log_agent_turn("analyze_trace", state, res)
-        return res
+        try:
+            trace_id = state["trace_id"]
+            context = self.memory.get_context_for_trace(trace_id)
+            res = {
+                "context": context,
+                "next_action": "discovery"
+            }
+            self._log_agent_turn("analyze_trace", state, res)
+            return res
+        except Exception as e:
+            print(f" [!] Error in analyze_trace node: {e}")
+            return {
+                "findings": state.get("findings", []) + [f"Analysis failed: {str(e)}"],
+                "next_action": END
+            }
 
     async def discovery(self, state: AgentState):
         """
         Agent node: Discovers execution contexts (env, globals) and required setup actions.
         """
-        trace_id = state["trace_id"]
-        results = await self.discovery_agent.get_contexts(trace_id)
-        
-        setup_actions = results.get("setup_actions", []) if isinstance(results, dict) else []
-        contexts = results.get("contexts", [{}]) if isinstance(results, dict) else results if isinstance(results, list) else [{}]
-
-        if setup_actions:
-            print(f" [*] Discovery Agent identified setup requirements: {setup_actions}")
-            from logic_engine.agents.setup import SetupAgent
-            setup_agent = SetupAgent(self.codebase.root_path)
-            
-            # Use the local runner's base URL
-            base_url = f"http://{self.executor.php_runner.host}:{self.executor.php_runner.port}"
-            setup_results = await setup_agent.execute_actions(setup_actions, base_url=base_url)
-            for sr in setup_results:
-                print(f"  -> {sr}")
-                
-            # If a setup action occurred, we MUST re-run the baseline trace and re-discover
+        try:
+            # Capture the original trace ID before any potential overwrites
+            original_trace_id = state.get("original_trace_id")
+            if not original_trace_id:
+                original_trace_id = state["trace_id"]
+            trace_id = state["trace_id"]
+            results = await self.discovery_agent.get_contexts(trace_id)
+            setup_actions = results.get("setup_actions", []) if isinstance(results, dict) else []
+            contexts = results.get("contexts", [{}]) if isinstance(results, dict) else results if isinstance(results, list) else [{}]
+            current_trace_id = trace_id
+            if setup_actions:
+                print(f" [*] Discovery Agent identified setup requirements: {setup_actions}")
+                from logic_engine.agents.setup import SetupAgent
+                setup_agent = SetupAgent(self.codebase.root_path)
+                # Use the local runner's base URL
+                base_url = f"http://{self.executor.php_runner.host}:{self.executor.php_runner.port}"
+                setup_results = await setup_agent.execute_actions(setup_actions, base_url=base_url)
+                for sr in setup_results:
+                    print(f"  -> {sr}")
+                # If a setup action occurred, we MUST re-run the baseline trace and re-discover
+                target_script = state.get("target_script")
+                if target_script:
+                    print(f" [*] Re-running baseline trace on {target_script} after setup...")
+                    from datetime import datetime
+                    post_setup_trace_id = trace_id + "-post-setup"
+                    active_env = contexts[0] if contexts else {}
+                    telemetry, _ = await self.executor.php_runner.run(target_script, params=active_env, use_http=True, repo_root=self.codebase.root_path)
+                    telemetry.update({
+                        "trace_id": post_setup_trace_id,
+                        "timestamp": datetime.now().isoformat(),
+                        "source": "php"
+                    })
+                    # We need BLMGenerator to ingest this new telemetry
+                    await self.generator.ingest(telemetry, action_name=target_script)
+                    print(f" [*] Re-running discovery on post-setup trace...")
+                    post_results = await self.discovery_agent.get_contexts(post_setup_trace_id)
+                    contexts = post_results.get("contexts", [{}]) if isinstance(post_results, dict) else post_results if isinstance(post_results, list) else [{}]
+                    # Update the trace_id
+                    current_trace_id = post_setup_trace_id
+            # Update state with the first (most likely) context
+            active_env = contexts[0] if contexts else {}
+            # FINAL RE-RUN: Ensure we have a trace that actually reflects this active_env
+            # This guarantees the AttackGenerator sees the deepest possible code path (e.g. bypassing login)
             target_script = state.get("target_script")
             if target_script:
-                print(f" [*] Re-running baseline trace on {target_script} after setup...")
+                print(f" [*] Final baseline trace re-run with active_env to capture deep logic...")
                 from datetime import datetime
-                post_setup_trace_id = trace_id + "-post-setup"
-                
-                active_env = contexts[0] if contexts else {}
-                telemetry, _ = self.executor.php_runner.run(target_script, params=active_env, use_http=True, repo_root=self.codebase.root_path)
+                final_trace_id = current_trace_id + "-final"
+                telemetry, _ = await self.executor.php_runner.run(
+                    target_script, 
+                    params=active_env, 
+                    use_http=True, 
+                    repo_root=self.codebase.root_path
+                )
                 telemetry.update({
-                    "trace_id": post_setup_trace_id,
+                    "trace_id": final_trace_id,
                     "timestamp": datetime.now().isoformat(),
                     "source": "php"
                 })
-                # We need BLMGenerator to ingest this new telemetry
                 await self.generator.ingest(telemetry, action_name=target_script)
-                
-                print(f" [*] Re-running discovery on post-setup trace...")
-                post_results = await self.discovery_agent.get_contexts(post_setup_trace_id)
-                contexts = post_results.get("contexts", [{}]) if isinstance(post_results, dict) else post_results if isinstance(post_results, list) else [{}]
-                
-                # Update the trace_id in state to the new one so attack gen uses the deeper trace
-                state["trace_id"] = post_setup_trace_id
-                
-        # Update state with the first (most likely) context
-        active_env = contexts[0] if contexts else {}
-        state["context"]["active_env"] = active_env
-        
-        res = {
-            "trace_id": state["trace_id"],
-            "context": state["context"],
-            "next_action": "attack"
-        }
-        self._log_agent_turn("discovery", state, res)
-        return res
+                current_trace_id = final_trace_id
+            # Create a clean copy of the context to avoid side-effects
+            new_context = state["context"].copy()
+            new_context["active_env"] = active_env
+            res = {
+                "trace_id": current_trace_id,
+                "original_trace_id": original_trace_id,
+                "context": new_context,
+                "next_action": "logic_modeling"
+            }
+            self._log_agent_turn("discovery", state, res)
+            return res
+        except Exception as e:
+            print(f" [!] Error in discovery node: {e}")
+            return {
+                "findings": state.get("findings", []) + [f"Discovery failed: {str(e)}"],
+                "next_action": END
+            }
+
+    async def logic_modeling(self, state: AgentState):
+        """
+        Agent node: Builds a target-agnostic Business Logic Model.
+        """
+        try:
+            trace_id = state["trace_id"]
+            print(f" [*] Building Business Logic Model from trace {trace_id}...")
+            blm = await self.logic_model_agent.build_model(trace_id)
+            print(f" [*] BLM Flow: {blm.get('logic_flow')}")
+            res = {
+                "blm": blm,
+                "next_action": "generate_attack"
+            }
+            self._log_agent_turn("logic_modeling", state, res)
+            return res
+        except Exception as e:
+            print(f" [!] Error in logic_modeling node: {e}")
+            return {
+                "findings": state.get("findings", []) + [f"Modeling failed: {str(e)}"],
+                "next_action": END
+            }
 
     async def generate_attack(self, state: AgentState):
         """
         Agent node: Synthesizes a logic exploit based on the BLM.
         """
-        trace_id = state["trace_id"]
-        hypothesis = await self.attack_gen.generate(trace_id)
-        res = {
-            "attack_hypothesis": hypothesis,
-            "next_action": "validate"
-        }
-        self._log_agent_turn("generate_attack", state, res)
-        return res
+        try:
+            trace_id = state.get("original_trace_id", state["trace_id"])
+            hypothesis = await self.attack_gen.generate(trace_id, state["task"], blm=state.get("blm"))
+            res = {
+                "attack_hypothesis": hypothesis,
+                "next_action": "validate"
+            }
+            self._log_agent_turn("generate_attack", state, res)
+            return res
+        except Exception as e:
+            print(f" [!] Error in generate_attack node: {e}")
+            return {
+                "findings": state.get("findings", []) + [f"Generation failed: {str(e)}"],
+                "next_action": END
+            }
 
     async def validate_attack(self, state: AgentState):
         """
         Agent node: Executes the attack (including pre-steps) and reality-checks the result.
         """
-        hypothesis = state["attack_hypothesis"]
-        
-        # Determine execution context from state
-        # Context might have been set by the scanner or a previous discovery step
-        env_context = state["context"].get("active_env", {})
-        session = state["context"].get("session", {})
-
-        # 1. Handle Pre-Steps (State Discovery)
-        if "pre_step" in hypothesis and hypothesis["pre_step"]:
-            print(f" [*] Executing Pre-Step: {hypothesis['pre_step'].get('target_action')}")
-            _, session = self.executor.execute(
-                hypothesis["pre_step"], 
+        try:
+            hypothesis = state["attack_hypothesis"]
+            # Determine execution context from state
+            env_context = state["context"].get("active_env", {})
+            session = state["context"].get("session", {})
+            # 1. Handle Pre-Steps (State Discovery)
+            if "pre_step" in hypothesis and hypothesis["pre_step"]:
+                print(f" [*] Executing Pre-Step: {hypothesis['pre_step'].get('target_action')}")
+                _, session = await self.executor.execute(
+                    hypothesis["pre_step"], 
+                    repo_root=self.codebase.root_path,
+                    env=env_context
+                )
+            # 2. Execute Main Attack with session and env
+            execution_trace, _ = await self.executor.execute(
+                hypothesis, 
+                session=session, 
                 repo_root=self.codebase.root_path,
                 env=env_context
             )
-
-        # 2. Execute Main Attack with session and env
-        execution_trace, _ = self.executor.execute(
-            hypothesis, 
-            session=session, 
-            repo_root=self.codebase.root_path,
-            env=env_context
-        )
-        
-        # 3. Validate result
-        verdict = await self.validator.validate(hypothesis, execution_trace)
-        
-        repro_script = ""
-        findings = state.get("findings", [])
-        if verdict.get("verdict") == "Valid":
-            findings.append(f"CRITICAL: {verdict.get('reasoning')}")
-            # 3. Generate reproduction script
-            repro_script = await self.repro_gen.generate(hypothesis, execution_trace, verdict)
-            
-        res = {
-            "execution_result": execution_trace,
-            "verdict": verdict,
-            "repro_script": repro_script,
-            "findings": findings
-        }
-        self._log_agent_turn("validate_attack", state, res)
-        return res
+            # 3. Validate result
+            verdict = await self.validator.validate(hypothesis, execution_trace)
+            repro_script = ""
+            findings = list(state.get("findings", []))
+            if verdict.get("verdict") == "Valid":
+                findings.append(f"CRITICAL: {verdict.get('reasoning')}")
+                # 3. Generate reproduction script
+                repro_script = await self.repro_gen.generate(hypothesis, execution_trace, verdict)
+            res = {
+                "execution_result": execution_trace,
+                "verdict": verdict,
+                "repro_script": repro_script,
+                "findings": findings,
+                "next_action": "promote"
+            }
+            self._log_agent_turn("validate_attack", state, res)
+            return res
+        except Exception as e:
+            print(f" [!] Error in validate_attack node: {e}")
+            return {
+                "findings": state.get("findings", []) + [f"Validation failed: {str(e)}"],
+                "next_action": END
+            }
 
     async def promote_knowledge(self, state: AgentState):
         """
         Agent node: Curates confirmed finding into the Obsidian Vault.
         """
-        verdict = state.get("verdict", {})
-        if verdict.get("verdict") == "Valid":
-            # 1. Synthesize human-readable rationale
-            summary = await self.knowledge_agent.synthesize(
-                state["attack_hypothesis"],
-                state["execution_result"],
-                verdict
-            )
-            
-            # 2. Project into Vault
-            promotion_data = {
-                "id": state["trace_id"],
-                "title": summary.get("title", "Confirmed Logic Flaw"),
-                "target": state["attack_hypothesis"].get("target_action"),
-                "confidence": verdict.get("confidence"),
-                "model": AgentConfig.REASONING_MODEL,
-                "rationale": summary.get("rationale"),
-                "evidence": summary.get("evidence_summary")
-            }
-            self.projector.materialize_finding(promotion_data)
-            
-        return {}
+        try:
+            verdict = state.get("verdict", {})
+            if verdict.get("verdict") == "Valid":
+                # 1. Synthesize human-readable rationale
+                summary = await self.knowledge_agent.synthesize(
+                    state["attack_hypothesis"],
+                    state["execution_result"],
+                    verdict
+                )
+                # 2. Project into Vault
+                promotion_data = {
+                    "id": state["trace_id"],
+                    "title": summary.get("title", "Confirmed Logic Flaw"),
+                    "target": state["attack_hypothesis"].get("target_action"),
+                    "confidence": verdict.get("confidence"),
+                    "model": AgentConfig.REASONING_MODEL,
+                    "rationale": summary.get("rationale"),
+                    "evidence": summary.get("evidence_summary")
+                }
+                self.projector.materialize_finding(promotion_data)
+        except Exception as e:
+            print(f" [!] Error in promote_knowledge node: {e}")
+        return {"next_action": END}
 
 # --- iii-engine Integration ---
 
@@ -274,6 +380,7 @@ async def process_new_trace(payload: dict) -> dict:
         initial_state = {
             "task": "Find logic flaws",
             "trace_id": trace_id,
+            "original_trace_id": trace_id,
             "context": {},
             "attack_hypothesis": {},
             "findings": [],

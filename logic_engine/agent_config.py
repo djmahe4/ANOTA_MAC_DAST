@@ -8,7 +8,7 @@ class AgentConfig:
     OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://10.0.2.2:11434")
     
     # Models
-    REASONING_MODEL = "mistral-nemo:latest"  # 1M context, great for orchestration
+    REASONING_MODEL = "qwen2.5-coder:7b"  # 1M context, great for orchestration
     CODER_MODEL = "qwen2.5-coder:7b"        # Specialized for code and uprobe traces
     EMBED_MODEL = "bge-m3:latest"
     

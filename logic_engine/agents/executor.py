@@ -9,7 +9,7 @@ class AttackExecutor:
         self.php_runner = php_runner
         self.cpp_harness = cpp_harness
 
-    def execute(self, hypothesis, env=None, session=None, repo_root=None):
+    async def execute(self, hypothesis, env=None, session=None, repo_root=None):
         """
         Executes a logic attack hypothesis.
         Supports session persistence and path resolution.
@@ -17,10 +17,8 @@ class AttackExecutor:
         source = hypothesis.get("source", "php")
         target = hypothesis.get("target_action")
         mutations = hypothesis.get("mutations", {})
-        
         if not target:
             return {"error": "Attack hypothesis missing target_action"}, {}
-
         # Path Resolution: Ground logical URL to physical file
         if repo_root:
             # Strip leading slash/domain if present
@@ -33,13 +31,11 @@ class AttackExecutor:
                 target = clean_target # Use the URI path for HTTP execution
             else:
                 target = target_path
-
         # Merge session cookies into mutations
         if session:
             if "COOKIE" not in mutations:
                 mutations["COOKIE"] = {}
             mutations["COOKIE"].update(session)
-            
         # Merge logical env context (ENV, GLOBALS) into mutations
         if env:
             for key, value in env.items():
@@ -47,12 +43,11 @@ class AttackExecutor:
                     mutations[key] = value
                 elif isinstance(value, dict) and isinstance(mutations[key], dict):
                     mutations[key].update(value)
-
         if source == "php":
             if self.php_runner:
                 # Use HTTP mode for more realistic business logic exploitation
                 # Passing 'env' explicitly as None because it's now merged into mutations
-                telemetry, new_session = self.php_runner.run(
+                telemetry, new_session = await self.php_runner.run(
                     target, 
                     params=mutations, 
                     env=None, 

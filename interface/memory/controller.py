@@ -264,7 +264,7 @@ COMPRESSED NARRATIVE:
         Filters codebase metadata to reduce LLM noise and prevents hallucinations.
         """
         # 1. Fetch Episodic Memory (What happened?)
-        observation = self._get_observation(trace_id)
+        observation = self.get_observation(trace_id)
 
         # 2. Fetch Semantic Memory (What is the code structure?)
         from logic_engine.agents.php_profiler import PHPProfiler
@@ -318,7 +318,7 @@ COMPRESSED NARRATIVE:
                     })
             
             # B. Get filtered graph hints (Focus on importance/connectivity)
-            hints = self.codebase.search_graph(name_pattern=f".*{file_path}.*")
+            hints = self.codebase.search(name_pattern=f".*{file_path}.*", search_type="graph")
             if isinstance(hints, list):
                 for h in hints:
                     # Filter: Only keep nodes with high centrality or that are entry points
@@ -337,7 +337,7 @@ COMPRESSED NARRATIVE:
             "dependencies": dependencies
         }
 
-    def _get_observation(self, trace_id):
+    def get_observation(self, trace_id):
         import json
         cursor = self.blm_db.conn.cursor()
         cursor.execute("SELECT * FROM observations WHERE trace_id = ?", (trace_id,))

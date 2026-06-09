@@ -5,6 +5,8 @@ import re
 import tempfile
 import time
 import requests
+import asyncio
+import httpx
 from .coverage_parser import PHPXdebugParser
 
 class PHPRunner:
@@ -21,7 +23,7 @@ class PHPRunner:
         self.host = host
         self.port = port
         self.server_proc = None
-        self.session = requests.Session()
+        self.client = httpx.AsyncClient()
 
     def start_server(self, repo_root, env=None):
         if self.server_proc:
@@ -45,6 +47,8 @@ error_log("[ROUTER DEBUG] Constructed file path: " . $file);
 
 if (is_file($file) && strpos($file, '.php') !== false) {{
     chdir(dirname($file)); // Fix relative path resolution
+    $_SERVER['PHP_SELF'] = $uri;
+    $_SERVER['SCRIPT_NAME'] = $uri;
     require $file;
 }} else {{
     return false; // Let built-in server handle static files
@@ -61,7 +65,7 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
             "-d", "xdebug.mode=coverage",
             "-d", "display_errors=0",
             "-d", "log_errors=1",
-            "-d", "error_log=/home/kali/.gemini/tmp/mac-blm-dast/anota_php_error.log",
+            "-d", "error_log=/home/kali/Desktop/mac-blm-dast/interface/php_xdebug/anota_php_error.log",
             "-S", f"{self.host}:{self.port}",
             self.router_file
         ]
@@ -83,44 +87,37 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
             self.server_proc = None
             print(" [*] Stopped PHP Web Server.")
 
-    def run(self, script_path, args=None, env=None, params=None, repo_root=None, use_http=False, session=None):
+    async def run(self, script_path, args=None, env=None, params=None, repo_root=None, use_http=False, session=None):
         if use_http:
             # If server env changed, restart it
             if not self.server_proc or (env and env != getattr(self, '_last_env', None)):
                 self.start_server(repo_root, env=env)
                 self._last_env = env
-            return self.run_http(script_path, params, repo_root, session_cookies=session, env=env)
+            return await self.run_http(script_path, params, repo_root, session_cookies=session, env=env)
         return self.run_cli(script_path, args, env, params, repo_root)
 
-    def run_http(self, script_path, params=None, repo_root=None, session_cookies=None, env=None):
+    async def run_http(self, script_path, params=None, repo_root=None, session_cookies=None, env=None):
         if not self.server_proc:
             self.start_server(repo_root)
         rel_path = os.path.relpath(script_path, repo_root)
         url = f"http://{self.host}:{self.port}/{rel_path}"
         temp_telemetry = f"/tmp/anota_http_{int(time.time()*1000)}.json"
-        
         method = "POST" if params and "POST" in params else "GET"
         data = params.get("POST") if params else None
         query = params.get("GET") if params else {}
-        
         if session_cookies:
-            self.session.cookies.update(session_cookies)
-            
+            self.client.cookies.update(session_cookies)
         try:
             headers = {
                 "X-ANOTA-TELEMETRY-TARGET": temp_telemetry
             }
-            
             # Use params directly as the payload, falling back to legacy env if needed
             request_payload = params or {}
             if env and "ENV" not in request_payload:
                 request_payload["ENV"] = env
-
             headers["X-ANOTA-REQUEST-PARAMS"] = json.dumps(request_payload)
-
             cookies = params.get("COOKIE", {}) if params else {}
-            
-            response = self.session.request(
+            response = await self.client.request(
                 method, url, 
                 params=query, 
                 data=data, 
@@ -129,7 +126,6 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
                 timeout=10
             )
             print(f" [PHP RUNNER] HTTP {method} {url} -> Status {response.status_code}")
-            
             # Wait for telemetry file (Robust read)
             raw = None
             for _ in range(30):
@@ -140,14 +136,29 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
                         break
                     except json.JSONDecodeError:
                         pass # Wait and retry
-                time.sleep(0.1)
-                
+                await asyncio.sleep(0.1)
             if raw:
                 os.unlink(temp_telemetry)
-                return self._process_raw_telemetry(raw), self.session.cookies.get_dict()
-            return {"error": "HTTP execution succeeded but no valid telemetry generated."}, self.session.cookies.get_dict()
+                telemetry = self._process_raw_telemetry(raw)
+            else:
+                telemetry = {"error": f"HTTP {response.status_code} - No valid telemetry generated."}
+            # Embed the raw HTTP response to give agents true contextual awareness
+            telemetry["http_status"] = response.status_code
+            telemetry["http_body"] = response.text[:2000] # Cap length to avoid token bloat
+            # If there was a server error, attach the PHP error log for agent context
+            if response.status_code >= 500 or "error" in telemetry:
+                error_log_path = "/tmp/anota_php_error.log"
+                if os.path.exists(error_log_path):
+                    try:
+                        with open(error_log_path, "r") as ef:
+                            # Read the last 20 lines of the error log
+                            lines = ef.readlines()[-20:]
+                            telemetry["runtime_error"] = "".join(lines)
+                    except Exception:
+                        pass
+            return telemetry, dict(self.client.cookies)
         except Exception as e:
-            return {"error": str(e)}, self.session.cookies.get_dict()
+            return {"error": str(e)}, dict(self.client.cookies)
 
     def _get_include_path(self, script_path, repo_root):
         script_dir = os.path.dirname(script_path)

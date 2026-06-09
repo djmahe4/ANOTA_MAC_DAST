@@ -51,38 +51,62 @@ class CodebaseMemoryClient:
             self.root_path = abs_path
             
         return result
-
-    def search_graph(self, query=None, name_pattern=None, label=None, min_degree=None, limit=50):
+    def search(self, query=None, name_pattern=None, label=None, min_degree=None, limit=50, search_type="graph"):
         """
-        Searches the indexed knowledge graph for code patterns.
+        Unified search method for graph or code patterns.
         """
-        args = {
-            "project": self.project_name,
-            "limit": limit
-        }
-        if query:
-            args["query"] = query
-        if name_pattern:
-            args["name_pattern"] = name_pattern
-        if label:
-            args["label"] = label
-        if min_degree:
-            args["min_degree"] = min_degree
-            
-        return self._run_command("search_graph", args)
+        if search_type == "graph":
+            args = {
+                "project": self.project_name,
+                "limit": limit
+            }
+            if query:
+                args["query"] = query
+            if name_pattern:
+                args["name_pattern"] = name_pattern
+            if label:
+                args["label"] = label
+            if min_degree:
+                args["min_degree"] = min_degree
+            return self._run_command("search_graph", args)
+        else:
+            return self._run_command("search_code", {"query": query, "limit": limit})
 
     def get_core_logic(self):
         """
         Helper to find core business logic (high in-degree functions).
         """
-        return self.search_graph(min_degree=3, label="Function", limit=100)
+        return self.search(min_degree=3, label="Function", limit=100, search_type="graph")
+
+    def trace_call_path(self, function_name, direction="both"):
+        """
+        Traces the call graph for a specific function.
+        """
+        args = {
+            "function_name": function_name,
+            "direction": direction,
+            "project": self.project_name
+        }
+        return self._run_command("trace_call_path", args)
+        
+    def get_architecture(self):
+        """
+        Retrieves the high-level architecture graph of the codebase.
+        """
+        return self._run_command("get_architecture", {"project": self.project_name})
+        
+    def search_code(self, query):
+        """
+        Performs semantic code search.
+        """
+        return self._run_command("search_code", {"query": query, "project": self.project_name})
 
     def _run_command(self, cmd_name, args_dict):
         """
         Executes the MCP CLI command and returns the parsed JSON result.
         """
         # Security: Whitelist command names
-        if cmd_name not in ["index_repository", "search_graph"]:
+        if cmd_name not in ["index_repository", "search_graph", "trace_call_path", "get_architecture", "search_code"]:
             return {"error": f"Unauthorized command: {cmd_name}"}
 
         cmd = [

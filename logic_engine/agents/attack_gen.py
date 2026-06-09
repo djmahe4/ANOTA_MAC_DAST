@@ -16,7 +16,7 @@ class AttackGenerator:
         with open(prompt_path, "r") as f:
             self.template = f.read()
 
-    async def generate(self, trace_id):
+    async def generate(self, trace_id, task="Identify and exploit the logic flaw.", blm=None):
         """
         Retrieves context and generates an attack hypothesis with a 3-pass retry loop for JSON robustness.
         """
@@ -39,11 +39,16 @@ class AttackGenerator:
             semantic_context=semantic_context
         )
         
+        # Inject task and blm into the prompt
+        base_prompt += f"\n\nTASK:\n{task}"
+        if blm:
+            base_prompt += f"\n\nBUSINESS LOGIC MODEL:\n{json.dumps(blm, indent=2)}"
+        
         # 4. Strategy: Check if we are being redirected
         headers = episodic.get("state_data", {}).get("headers_out", [])
         if any("Location:" in h for h in headers):
             # We are being redirected! Add this as a hint to the agent.
-            base_prompt += "\n[CRITICAL HINT]: The previous request resulted in a REDIRECT. You likely need to satisfy an AUTHENTICATION gate first."
+            base_prompt += "\n[CRITICAL HINT]: The previous request resulted in a REDIRECT. Use a 'pre_step' to satisfy the requirements of the redirect target (e.g., authentication) before attacking the original target."
         
         # 4. Retry loop for LLM JSON robustness
         for attempt in range(3):
