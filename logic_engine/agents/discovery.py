@@ -15,7 +15,7 @@ class DiscoveryAgent:
         """
         Retrieves context and asks the LLM to suggest probes.
         """
-        context = self.memory.get_context_for_trace(trace_id)
+        context = await self.memory.get_context_for_trace(trace_id)
 
         # Include dynamic coverage and static structural hints
         semantic_context = json.dumps(context.get("semantic", []))

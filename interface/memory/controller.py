@@ -258,7 +258,7 @@ COMPRESSED NARRATIVE:
         """, (trace_id,))
         self.blm_db.conn.commit()
 
-    def get_context_for_trace(self, trace_id):
+    async def get_context_for_trace(self, trace_id):
         """
         Consolidates Episodic and Semantic memory for a specific execution trace.
         Filters codebase metadata to reduce LLM noise and prevents hallucinations.
@@ -268,7 +268,9 @@ COMPRESSED NARRATIVE:
 
         # 2. Fetch Semantic Memory (What is the code structure?)
         from logic_engine.agents.php_profiler import PHPProfiler
+        from logic_engine.agents.summarizer import CodeSummarizerAgent
         php_prof = PHPProfiler()
+        summarizer = CodeSummarizerAgent(self)
 
         # Get root path for jail/resolution
         root = getattr(self.codebase, 'root_path', os.getcwd())
@@ -305,16 +307,16 @@ COMPRESSED NARRATIVE:
             rel_file = os.path.relpath(file_path, root)
             role = "PRIMARY_CONTROLLER" if any(rel_file == ep for ep in raw_coverage.keys()) else "DEPENDENCY"
             
-            # A. Get high-value code summary
+            # A. Get high-value code summary using the LLM subagent
             if file_path.endswith(".php"):
                 full_path = os.path.abspath(os.path.join(root, file_path))
                 if os.path.exists(full_path) and full_path.startswith(os.path.abspath(root)):
-                    clean_code = php_prof.strip_noise(full_path)
+                    clean_code = await summarizer.summarize(full_path)
                     structural_context.append({
                         "type": "code_summary", 
                         "file": rel_file,
                         "role": role,
-                        "content": clean_code[:3000]
+                        "content": clean_code
                     })
             
             # B. Get filtered graph hints (Focus on importance/connectivity)

@@ -15,7 +15,7 @@ class LogicModelingAgent:
         """
         Synthesizes a BLM from the given trace and its associated context.
         """
-        context = self.memory.get_context_for_trace(trace_id)
+        context = await self.memory.get_context_for_trace(trace_id)
 
         # Get target script from context if available
         target_script = context.get("episodic", {}).get("state_data", {}).get("PHP_SELF", "")

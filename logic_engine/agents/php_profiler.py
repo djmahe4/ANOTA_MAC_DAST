@@ -132,18 +132,19 @@ class PHPProfiler:
 
     def strip_noise(self, file_path):
         """
-        Uses php -w to strip comments and whitespaces.
+        Strips comments but preserves whitespace and formatting to maintain
+        structural clarity for LLM semantic understanding.
         """
         file_path = os.path.abspath(file_path)
         try:
-            # Note: subprocess.run with a list is safe from shell injection
-            result = subprocess.run(
-                ["php", "-w", file_path],
-                capture_output=True, text=True, check=True, timeout=5
-            )
-            return result.stdout
-        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-            # Fallback: simple regex based stripping if php is not available
-            with open(file_path, "r") as f:
+            with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
                 content = f.read()
-            return re.sub(r'//.*|/\*.*?\*/', '', content, flags=re.DOTALL)
+                
+            # Remove multi-line comments
+            content = re.sub(r'/\*.*?\*/', '', content, flags=re.DOTALL)
+            # Remove single-line comments (but not URLs like http://)
+            content = re.sub(r'(?<!:)//.*', '', content)
+            
+            return content
+        except Exception:
+            return ""

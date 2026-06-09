@@ -1,3 +1,4 @@
+from pandas.io.parsers import arrow_parser_wrapper
 import json
 import os
 from typing import TypedDict, List
@@ -142,13 +143,13 @@ class AgentOrchestrator:
         with open(log_path, "a") as f:
             f.write(log_entry)
 
-    def analyze_trace(self, state: AgentState):
+    async def analyze_trace(self, state: AgentState):
         """
         Agent node: Examines a dynamic execution trace and static code hints.
         """
         try:
             trace_id = state["trace_id"]
-            context = self.memory.get_context_for_trace(trace_id)
+            context = await self.memory.get_context_for_trace(trace_id)
             res = {
                 "context": context,
                 "next_action": "discovery"

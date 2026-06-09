@@ -21,7 +21,7 @@ class AttackGenerator:
         Retrieves context and generates an attack hypothesis with a 3-pass retry loop for JSON robustness.
         """
         # 1. Fetch multi-tier context
-        context = self.memory.get_context_for_trace(trace_id)
+        context = await self.memory.get_context_for_trace(trace_id)
         
         # 2. Extract state summary for prompt
         episodic = context["episodic"]

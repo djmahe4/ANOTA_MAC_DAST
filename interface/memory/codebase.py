@@ -70,7 +70,7 @@ class CodebaseMemoryClient:
                 args["min_degree"] = min_degree
             return self._run_command("search_graph", args)
         else:
-            return self._run_command("search_code", {"query": query, "limit": limit})
+            return self._run_command("search_code", {"pattern": query, "project": self.project_name, "limit": limit})
 
     def get_core_logic(self):
         """

@@ -1286,3 +1286,37 @@ Stack trace:
 [09-Jun-2026 12:01:10 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
 [09-Jun-2026 12:01:10 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
 [09-Jun-2026 12:01:10 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:45:20 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[09-Jun-2026 13:45:22 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:45:22 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:45:22 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:45:22 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:45:22 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:47:01 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[09-Jun-2026 13:47:03 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:47:03 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:47:03 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:47:03 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:47:03 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:26 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[09-Jun-2026 13:52:28 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:28 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:28 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:28 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:28 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:52:59 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[09-Jun-2026 13:53:01 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:01 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:01 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:01 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:01 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:24 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:24 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:24 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:24 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:24 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:35 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:35 UTC] [ROUTER DEBUG] URI: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:35 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:35 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/csrf/index.php
+[09-Jun-2026 13:53:35 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
