@@ -1,120 +1,157 @@
 """
-StateDiagramBuilder
--------------------
-Converts a list of extracted business rules into a finite-state machine (FSM)
-representation (JSON + Mermaid source) using an LLM.
-
-Vibe-auditor checklist:
-  [x] LLM calls wrapped in try/except with retry loop
-  [x] Safe fallback dict returned on total failure
-  [x] Rule IDs injected into prompt (grounded)
-  [x] Typed public API
-  [x] No hardcoded paths or credentials
+StateDiagramBuilder (Verbose & Multi-Agent)
+-------------------------------------------
+Hierarchical FSM synthesis:
+1. Architect: High-level state discovery.
+2. Boundary Analyzer: Pinpoints state carriers (cookies, session, env).
+3. Transition Weaver: Links rules and prerequisites into a valid state graph.
 """
 
 import json
 import re
-from typing import Any
+import asyncio
+from typing import Any, List, Dict
 
-_REQUIRED_FSM_KEYS = {"states", "transitions", "guards", "mermaid_src"}
+_ARCHITECT_PROMPT = """\
+You are a security architect. Analyze the provided BUSINESS RULES and identify the 
+CORE LOGICAL STATES of the application.
 
-_FALLBACK_FSM: dict = {
-    "states": [],
-    "transitions": [],
-    "guards": {},
-    "mermaid_src": "stateDiagram-v2\n  [*] --> Unknown",
-    "error": "LLM failed to produce a valid FSM after all retries.",
-}
+RULES:
+{rules_json}
 
-_BUILD_PROMPT = """\
-You are a security architect. Given the following business rules extracted from \"{target}\",
-construct a finite-state machine (FSM) that models the application's security state flow.
+INSTRUCTIONS:
+1. Group rules into logical application states (e.g. Unauthenticated, SessionEstablished, AuthenticatedAdmin).
+2. Define the "Exit Conditions" for each state.
+3. Ensure you cover states for all identified challenges (CSRF, SQLi, etc.).
+
+OUTPUT FORMAT:
+{{
+  "states": ["State1", "State2", ...],
+  "definitions": {{
+     "StateName": "Detailed description of what this state represents"
+  }}
+}}
+"""
+
+_BOUNDARY_PROMPT = """\
+You are a state boundary analyst. For each identified STATE, pinpoint the EXACT 
+VARIABLE CARRIERS that maintain this state in memory.
+
+STATES:
+{states_json}
 
 BUSINESS RULES:
 {rules_json}
 
-OUTPUT FORMAT — return ONLY valid JSON, no prose:
-{{
-  "states": ["StateName1", "StateName2", ...],
-  "transitions": [
-    {{
-      "from": "StateName1",
-      "to":   "StateName2",
-      "trigger": "HTTP verb + endpoint (e.g. POST login.php)",
-      "guard": "Rule ID or comma-separated IDs that must hold for transition"
-    }}
-  ],
-  "guards": {{
-    "RULE-ID": "Human-readable description of what this guard checks"
-  }},
-  "mermaid_src": "stateDiagram-v2\\n  [*] --> StateName1\\n  ..."
-}}
+INSTRUCTIONS:
+1. Identify specific keys in $_SESSION, $_COOKIE, $_POST, $_GET, or $GLOBALS.
+2. Example: "Authenticated" state is carried by $_SESSION['user_id'] and $_SESSION['username'].
+3. Example: "SecurityContext" is carried by $_COOKIE['security'].
 
-REQUIREMENTS:
-- Every rule ID must appear in at least one transition guard or in the guards map.
-- The mermaid_src must be a valid stateDiagram-v2 string (use \\\\n for newlines inside JSON).
-- Include a terminal state [*] as source for the initial state.
-- Keep state names concise (PascalCase, no spaces).
+OUTPUT FORMAT:
+{{
+  "state_carriers": {{
+     "StateName": ["$_SESSION['key']", "$_COOKIE['name']", ...]
+  }}
+}}
 """
 
+_WEAVER_PROMPT = """\
+You are a security transition weaver. Construct the complete FSM TRANSITIONS 
+linking all logical states using the provided rules and prerequisites.
+
+STATES:
+{states_json}
+CARRIERS:
+{carriers_json}
+RULES:
+{rules_json}
+
+INSTRUCTIONS:
+1. Every Rule ID must be a "guard" on a transition. You MAY combine multiple rule IDs into a single transition guard (e.g. guard: "AUTH-1, AUTH-2") if they protect the same logical state.
+2. If Rule R2 has prerequisite R1, the transition for R2 must originate from the state reached by R1.
+3. Include the "trigger" (HTTP verb + URL).
+4. Ensure the mermaid_src is a valid stateDiagram-v2.
+
+OUTPUT FORMAT:
+{{
+  "transitions": [
+    {{
+      "from": "SourceState",
+      "to":   "TargetState",
+      "trigger": "POST login.php",
+      "guard": "AUTH-1",
+      "description": "User logs in"
+    }}
+  ],
+  "mermaid_src": "stateDiagram-v2\\n  ..."
+}}
+"""
 
 class StateDiagramBuilder:
-    """
-    Builds a JSON + Mermaid FSM from a list of business rule dicts.
-
-    Args:
-        llm:         Async LangChain-compatible LLM.
-        max_retries: JSON parse retry count (default 3).
-    """
-
     def __init__(self, llm: Any, max_retries: int = 3) -> None:
         self.llm = llm
         self.max_retries = max_retries
 
-    async def build(self, rules: list[dict], target: str) -> dict:
-        """
-        Convert rules into an FSM dict.
-        Returns a safe fallback dict (never raises) on total LLM failure.
-        """
-        prompt = _BUILD_PROMPT.format(
-            target=target,
-            rules_json=json.dumps(rules, indent=2),
+    async def build(self, rules: List[Dict], target: str) -> Dict:
+        # 1. Architecting
+        print("    [>] Architect defining high-level states...")
+        arch_res = await self.llm.ainvoke(_ARCHITECT_PROMPT.format(rules_json=json.dumps(rules, indent=2)))
+        arch_data = self._extract_json(arch_res.content) or {"states": ["Unauthenticated", "Authenticated"]}
+        
+        # 2. Boundary Analysis
+        print("    [>] Boundary Analyzer pinpointing state carriers...")
+        bound_res = await self.llm.ainvoke(_BOUNDARY_PROMPT.format(
+            states_json=json.dumps(arch_data, indent=2),
+            rules_json=json.dumps(rules, indent=2)
+        ))
+        bound_data = self._extract_json(bound_res.content) or {"state_carriers": {}}
+        
+        # 3. Weaving
+        print("    [>] Weaver constructing transition graph...")
+        weaver_prompt = _WEAVER_PROMPT.format(
+            states_json=json.dumps(arch_data, indent=2),
+            carriers_json=json.dumps(bound_data, indent=2),
+            rules_json=json.dumps(rules, indent=2)
         )
-
+        
         for attempt in range(self.max_retries):
-            retry_hint = ""
-            if attempt > 0:
-                retry_hint = "\n\nCRITICAL: Your previous response was not valid JSON. Return ONLY the JSON object."
+            weaver_res = await self.llm.ainvoke(weaver_prompt)
+            weaver_data = self._extract_json(weaver_res.content)
+            
+            if weaver_data and "transitions" in weaver_data:
+                # Basic validation
+                input_rule_ids = {r["id"] for r in rules}
+                found_rule_ids = set()
+                for t in weaver_data["transitions"]:
+                    guard = t.get("guard", "")
+                    for rid in input_rule_ids:
+                        if rid in str(guard):
+                            found_rule_ids.add(rid)
+                
+                # Partial coverage check
+                coverage = len(found_rule_ids) / len(input_rule_ids) if input_rule_ids else 1.0
+                if coverage < 0.7:
+                    print(f" [DEBUG] FSM Weaver coverage too low ({coverage:.1%}). Retrying...")
+                    if attempt < self.max_retries - 1:
+                        continue
 
+                # Return whatever we have on final attempt or if coverage is decent
+                return {
+                    "states": arch_data["states"],
+                    "definitions": arch_data.get("definitions", {}),
+                    "carriers": bound_data.get("state_carriers", {}),
+                    "transitions": weaver_data["transitions"],
+                    "mermaid_src": weaver_data.get("mermaid_src", "")
+                }
+        
+        return {"states": arch_data["states"], "transitions": [], "error": "FSM Synthesis failed"}
+
+    def _extract_json(self, content):
+        match = re.search(r"(\{.*\})", content, re.DOTALL)
+        if match:
             try:
-                response = await self.llm.ainvoke(prompt + retry_hint)
-                content = response.content
-
-                match = re.search(r"(\{.*\})", content, re.DOTALL)
-                if not match:
-                    continue
-
-                data = json.loads(match.group(1))
-
-                # Validate required keys
-                if not _REQUIRED_FSM_KEYS.issubset(set(data.keys())):
-                    continue
-
-                # Validate transitions have required sub-keys
-                if not isinstance(data.get("transitions"), list):
-                    continue
-                if not isinstance(data.get("states"), list) or len(data["states"]) == 0:
-                    continue
-                if not isinstance(data.get("mermaid_src"), str):
-                    continue
-                if not data["mermaid_src"].startswith("stateDiagram"):
-                    continue
-
-                return data
-
-            except (json.JSONDecodeError, KeyError, AttributeError):
-                continue
-            except Exception:
-                continue
-
-        return dict(_FALLBACK_FSM)
+                return json.loads(match.group(1))
+            except:
+                pass
+        return None

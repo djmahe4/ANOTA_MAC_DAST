@@ -51,9 +51,9 @@ class CodebaseMemoryClient:
             self.root_path = abs_path
             
         return result
-    def search(self, query=None, name_pattern=None, label=None, min_degree=None, limit=50, search_type="graph"):
+    def search(self, query=None, name_pattern=None, label=None, min_degree=None, limit=50, search_type="graph", file_pattern=None):
         """
-        Unified search method for graph or code patterns.
+        Unified search method for graph or code patterns with optional file path filtering.
         """
         if search_type == "graph":
             args = {
@@ -68,9 +68,23 @@ class CodebaseMemoryClient:
                 args["label"] = label
             if min_degree:
                 args["min_degree"] = min_degree
-            return self._run_command("search_graph", args)
+            res = self._run_command("search_graph", args)
         else:
-            return self._run_command("search_code", {"pattern": query, "project": self.project_name, "limit": limit})
+            res = self._run_command("search_code", {"pattern": query, "project": self.project_name, "limit": limit})
+
+        # Apply client-side file pattern filtering if requested
+        if file_pattern and isinstance(res, list):
+            import re
+            regex = re.compile(file_pattern)
+            filtered = []
+            for item in res:
+                # Check 'file' for search_code or 'file_path' for search_graph
+                path = item.get("file") or item.get("file_path") or ""
+                if regex.search(path):
+                    filtered.append(item)
+            return filtered
+            
+        return res
 
     def get_core_logic(self):
         """

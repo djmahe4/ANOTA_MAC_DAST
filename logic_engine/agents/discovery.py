@@ -45,16 +45,18 @@ class DiscoveryAgent:
         {{BODY_CONTEXT}}
         CODE DEPENDENCIES (Internal Files):
         {{DEPENDENCIES}}
+INSTRUCTIONS:
+1. Search for getenv(), defined(), $_SESSION, $_COOKIE, header(), or $GLOBALS checks in the snippets above.
+2. **PREREQUISITE DISCOVERY**: Identify what must be true for the code to run without crashing. If you see a database connection error in the RUNTIME ERRORS, the prerequisite is a running database.
+3. **CRITICAL: SETUP ACTIONS**: 
+   - If a database is required (mysqli_connect, PDO), suggest "start_db [dbname] [user] [pass] [port]". ALWAYS pair this with an initialization HTTP request (e.g., "http_post setup.php create_db=1").
+   - If a config file is missing, suggest "copy [src] [dst]".
+4. **CRITICAL: CONFIGURATION OVERRIDES**: If the application requires a database or configuration to boot, suggest overrides. Use "ENV" for `getenv()` and "GLOBALS" for hardcoded variables.
+   - ALWAYS set any `DISABLE_AUTHENTICATION` or similar environment variables to `true` (boolean) in the "ENV" dictionary to bypass login screens!
+5. Propose a list of potential "execution contexts" (dictionaries containing "ENV", "GLOBALS", "SESSION", "COOKIE") to test.
+6. **STRICT GROUNDING**: ONLY use parameter keys and environment variable names found in the provided CODE CONTEXT.
 
-        INSTRUCTIONS:
-        1. Search for getenv(), defined(), $_SESSION, $_COOKIE, header(), or $GLOBALS checks in the snippets above.
-        3. **CREDENTIAL DISCOVERY**: Look for hardcoded test users, passwords, or configuration defaults in comments or code.
-        4. **CRITICAL: CONFIGURATION OVERRIDES**: If the application requires a database or configuration to boot, suggest overrides. Use "ENV" for `getenv()` and "GLOBALS" for hardcoded variables.
-        5. **CRITICAL: SETUP ACTIONS**: 
-           - Check for `file_exists` or `die()` statements indicating missing configuration files (like `config.inc.php`). If found, suggest "copy [src] [dst]".
-           - If a database is required, suggest "start_db [dbname] [user] [pass] [port]". ALWAYS pair this with an initialization HTTP request (e.g., "http_post setup.php create_db=1").
-        6. Propose a list of potential "execution contexts" (dictionaries containing "ENV", "GLOBALS", and "SESSION") to test.
-        7. **STRICT GROUNDING**: ONLY use parameter keys and environment variable names found in the provided CODE CONTEXT.
+
 
 
         OUTPUT FORMAT:

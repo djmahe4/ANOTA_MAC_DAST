@@ -88,7 +88,8 @@ Return a JSON object with:
 - "logic_flow": A step-by-step description of the intended logic.
 - "gatekeepers": A list of specific checks and their conditions.
 - "required_state": A suggested "ideal" state (SESSION/ENV/GLOBALS) to reach the deepest logic.
-- "vulnerability_hypotheses": Potential logic flaws based on the seen code and output (e.g. "Missing CSRF check on password change").
+- "prerequisites": A list of states or rules that must be satisfied first (e.g., ["Authenticated", "DBMS_Connected"]).
+- "vulnerability_hypotheses": Potential logic flaws based on the seen code and output.
 """
         response = await self.llm.ainvoke(prompt)
         content = response.content
@@ -97,7 +98,11 @@ Return a JSON object with:
         json_match = re.search(r'(\{.*\})', content, re.DOTALL)
         if json_match:
             try:
-                return json.loads(json_match.group(1))
+                blm = json.loads(json_match.group(1))
+                # Project the state if it was successfully parsed
+                state_name = f"State_{trace_id}"
+                self.memory.projector.materialize_state(state_name, json.dumps(blm, indent=2))
+                return blm
             except json.JSONDecodeError:
                 pass
                 

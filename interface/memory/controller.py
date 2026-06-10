@@ -11,9 +11,10 @@ class MemoryController:
     3. Semantic: Knowledge graph of the codebase (from codebase-memory-mcp).
     4. Procedural: Reusable attack patterns and security rules (JSON/Vector).
     """
-    def __init__(self, blm_db, codebase_client):
+    def __init__(self, blm_db, codebase_client, projector=None):
         self.blm_db = blm_db
         self.codebase = codebase_client
+        self.projector = projector
 
     def consolidate(self, decay_rate=None):
         """

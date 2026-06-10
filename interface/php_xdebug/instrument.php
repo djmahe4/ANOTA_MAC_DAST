@@ -87,45 +87,105 @@ if (!function_exists('xdebug_start_code_coverage')) {
     return;
 }
 
+// A. DBMS Stubs (Survived logic wall)
+// We define these in a way that doesn't conflict with existing ones but overrides logic.
+// We define these in a way that doesn't conflict with existing ones but overrides logic.
+if (!function_exists('mysqli_connect')) {
+    function mysqli_connect($h=null, $u=null, $p=null, $db=null, $port=null) {
+        $mock = new stdClass();
+        $mock->connect_error = null;
+        $mock->error = "";
+        return $mock;
+    }
+}
+if (!function_exists('mysqli_query')) {
+    function mysqli_query($link, $query) {
+        // Return a mock result object that looks like it has 1 row (logged-in user)
+        if (stripos($query, 'SELECT') !== false && (stripos($query, 'users') !== false || stripos($query, 'admin') !== false)) {
+            $res = new stdClass();
+            $res->num_rows = 1;
+            return $res;
+        }
+        return true;
+    }
+}
+if (!function_exists('mysqli_num_rows')) {
+    function mysqli_num_rows($res) {
+        return isset($res->num_rows) ? $res->num_rows : 0;
+    }
+}
+if (!function_exists('mysqli_error')) {
+    function mysqli_error($link=null) { return ""; }
+}
+if (!function_exists('mysqli_real_escape_string')) {
+    function mysqli_real_escape_string($link, $str) { return addslashes($str); }
+}
+if (!function_exists('mysqli_fetch_assoc')) {
+    function mysqli_fetch_assoc($res) {
+        return ["id" => "1", "user" => "admin", "username" => "admin", "password" => md5("password")];
+    }
+}
+
+// B. PDO Stub for Prepared Statements
+if (!class_exists('PDO')) {
+    class PDO {
+        public function __construct($dsn, $user=null, $pass=null, $options=null) {}
+        public function setAttribute($attr, $val) {}
+        public function prepare($query) {
+            return new class {
+                public function execute($params=[]) { return true; }
+                public function fetch() { return ["id" => "1", "user" => "admin"]; }
+                public function setFetchMode($m) {}
+            };
+        }
+    }
+}
+
 // 2. Dynamic State Reconstruction
 function anota_init() {
     $params_json = $_SERVER['HTTP_X_ANOTA_REQUEST_PARAMS'] ?? getenv('ANOTA_REQUEST_PARAMS');
     if ($params_json) {
         $data = json_decode($params_json, true);
         if ($data) {
+            // Recursive merge helper
+            $deep_merge = function($target, $source) use (&$deep_merge) {
+                foreach ($source as $key => $value) {
+                    if (is_array($value) && isset($target[$key]) && is_array($target[$key])) {
+                        $target[$key] = $deep_merge($target[$key], $value);
+                    } else {
+                        $target[$key] = $value;
+                    }
+                }
+                return $target;
+            };
+
             // Handle ENV
             if (isset($data['ENV'])) {
                 foreach ($data['ENV'] as $k => $v) {
                     putenv("$k=$v");
                     $_ENV[$k] = $v;
-                    if (in_array(strtolower($k), ['security', 'debug'])) {
-                        $_COOKIE[$k] = $v;
-                    }
                 }
             }
+
             // Handle GLOBALS (Deep injection)
             if (isset($data['GLOBALS'])) {
                 foreach ($data['GLOBALS'] as $k => $v) {
-                    if (is_array($v) && isset($GLOBALS[$k]) && is_array($GLOBALS[$k])) {
-                        $GLOBALS[$k] = array_replace_recursive($GLOBALS[$k], $v);
+                    if (isset($GLOBALS[$k]) && is_array($GLOBALS[$k]) && is_array($v)) {
+                        $GLOBALS[$k] = $deep_merge($GLOBALS[$k], $v);
                     } else {
                         $GLOBALS[$k] = $v;
                     }
                 }
             }
+
             // Handle SESSION (Deep injection)
             if (isset($data['SESSION'])) {
                 if (session_status() !== PHP_SESSION_ACTIVE) {
                     @session_start();
                 }
-                foreach ($data['SESSION'] as $k => $v) {
-                    if (is_array($v) && isset($_SESSION[$k]) && is_array($_SESSION[$k])) {
-                        $_SESSION[$k] = array_replace_recursive($_SESSION[$k], $v);
-                    } else {
-                        $_SESSION[$k] = $v;
-                    }
-                }
+                $_SESSION = $deep_merge($_SESSION, $data['SESSION']);
             }
+
             // Handle HTTP Method & Params
             if (isset($data['GET'])) $_GET = array_merge($_GET, $data['GET']);
             if (isset($data['POST'])) {
@@ -134,7 +194,6 @@ function anota_init() {
             }
             if (isset($data['COOKIE'])) {
                 $_COOKIE = array_merge($_COOKIE, $data['COOKIE']);
-                if (isset($_COOKIE['PHPSESSID'])) session_id($_COOKIE['PHPSESSID']);
             }
             $_REQUEST = array_merge($_REQUEST, $_GET, $_POST);
         }

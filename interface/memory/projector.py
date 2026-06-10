@@ -70,6 +70,28 @@ class KnowledgeProjector:
         
         return filepath
 
+    def materialize_state(self, state_name, details):
+        """
+        Creates or updates a state note in Vault/States.
+        """
+        filepath = os.path.join(self.vault_root, "States", f"{state_name}.md")
+        content = f"# State: {state_name}\n\n{details}\n"
+        with open(filepath, "w") as f:
+            f.write(content)
+        self._log_activity(f"Materialized state: {state_name}")
+        return filepath
+
+    def materialize_action(self, action_name, details):
+        """
+        Creates or updates an action note in Vault/Actions.
+        """
+        filepath = os.path.join(self.vault_root, "Actions", f"{action_name}.md")
+        content = f"# Action/Transition: {action_name}\n\n{details}\n"
+        with open(filepath, "w") as f:
+            f.write(content)
+        self._log_activity(f"Materialized action: {action_name}")
+        return filepath
+
     def _log_activity(self, message):
         log_path = os.path.join(self.vault_root, "ActivityLog.md")
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

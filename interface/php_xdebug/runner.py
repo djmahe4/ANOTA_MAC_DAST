@@ -25,10 +25,80 @@ class PHPRunner:
         self.server_proc = None
         self.client = httpx.AsyncClient()
 
+    def _provision_database(self):
+        """
+        Initializes and starts a transient MariaDB instance in a temp directory.
+        Returns the socket path.
+        """
+        db_root = "/tmp/anota_mariadb"
+        socket_path = f"{db_root}/mysql.sock"
+        pid_file = f"{db_root}/mariadb.pid"
+        data_dir = f"{db_root}/data"
+        
+        if not os.path.exists(pid_file):
+            print(f" [PHP RUNNER] Initializing transient MariaDB in {db_root}...")
+            os.makedirs(data_dir, exist_ok=True)
+            
+            # 1. Install DB
+            subprocess.run([
+                "mariadb-install-db", f"--datadir={data_dir}", "--user=kali", 
+                "--auth-root-authentication-method=normal"
+            ], capture_output=True)
+            
+            # 2. Start Daemon
+            cmd = [
+                "mariadbd", f"--datadir={data_dir}", f"--socket={socket_path}",
+                f"--pid-file={pid_file}", "--skip-networking", "--skip-grant-tables"
+            ]
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            
+            # 3. Wait for ready
+            for _ in range(30):
+                if os.path.exists(socket_path):
+                    break
+                time.sleep(0.5)
+            
+            # 4. Create default database
+            subprocess.run([
+                "mariadb", f"--socket={socket_path}", "-e", "CREATE DATABASE IF NOT EXISTS dvwa;"
+            ], capture_output=True)
+            
+        return socket_path
+
+    def initialize_environment(self, repo_root):
+        """
+        Ensures the application environment is provisioned (configs, DB placeholders).
+        """
+        repo_root = os.path.abspath(repo_root)
+        
+        # 1. Provision real DB
+        socket_path = self._provision_database()
+        
+        # 2. DVWA specific: Ensure config.inc.php exists
+        config_path = os.path.join(repo_root, "config", "config.inc.php")
+        dist_path = os.path.join(repo_root, "config", "config.inc.php.dist")
+        
+        if not os.path.exists(config_path) and os.path.exists(dist_path):
+            print(f" [PHP RUNNER] Provisioning config from {dist_path}...")
+            import shutil
+            shutil.copy(dist_path, config_path)
+            
+        # 3. Set default environment for robust simulation
+        env_defaults = {
+            "DBMS": "MySQL",
+            "DB_SERVER": "localhost", # Triggers socket use in PHP
+            "DISABLE_AUTHENTICATION": "true",
+            "MYSQL_SOCKET": socket_path
+        }
+        return env_defaults, socket_path
+
     def start_server(self, repo_root, env=None):
         if self.server_proc:
             self.stop_server()
         repo_root = os.path.abspath(repo_root)
+        
+        # Provision environment
+        default_env, socket_path = self.initialize_environment(repo_root)
         
         # 1. Create a custom router to force logic overrides without file edits
         router_content = f"""<?php
@@ -62,15 +132,18 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
         # 2. Start server using the router
         cmd = [
             self.php_bin, 
+            "-d", f"mysqli.default_socket={socket_path}",
+            "-d", f"pdo_mysql.default_socket={socket_path}",
             "-d", "xdebug.mode=coverage",
             "-d", "display_errors=0",
             "-d", "log_errors=1",
-            "-d", "error_log=/home/kali/Desktop/mac-blm-dast/interface/php_xdebug/anota_php_error.log",
+            "-d", f"error_log={os.path.join(os.path.dirname(__file__), 'anota_php_error.log')}",
             "-S", f"{self.host}:{self.port}",
             self.router_file
         ]
         
         run_env = os.environ.copy()
+        run_env.update(default_env)
         if env:
             run_env.update(env)
             
@@ -99,7 +172,26 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
     async def run_http(self, script_path, params=None, repo_root=None, session_cookies=None, env=None):
         if not self.server_proc:
             self.start_server(repo_root)
-        rel_path = os.path.relpath(script_path, repo_root)
+        # 1. Normalize paths to absolute for reliable comparison
+        abs_repo_root = os.path.abspath(repo_root)
+        if not os.path.isabs(script_path):
+            # If relative, assume it is relative to repo_root (common case for target actions)
+            abs_script_path = os.path.abspath(os.path.join(abs_repo_root, script_path.lstrip("/")))
+        else:
+            abs_script_path = os.path.abspath(script_path)
+
+        # 2. Compute path relative to server root
+        rel_path = os.path.relpath(abs_script_path, abs_repo_root)
+        
+        # 3. Guard against traversal: ensure the resolved path is actually inside the root
+        if rel_path.startswith(".."):
+            # This is an illegal escape attempt. Force it to be relative to root.
+            # We take the basename or the part after the last ..
+            rel_path = rel_path.split(".." + os.path.sep)[-1].lstrip(os.path.sep)
+        
+        # Strip all leading dots/slashes to be safe
+        rel_path = rel_path.lstrip("./\\")
+        
         url = f"http://{self.host}:{self.port}/{rel_path}"
         temp_telemetry = f"/tmp/anota_http_{int(time.time()*1000)}.json"
         method = "POST" if params and "POST" in params else "GET"
@@ -144,10 +236,10 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
                 telemetry = {"error": f"HTTP {response.status_code} - No valid telemetry generated."}
             # Embed the raw HTTP response to give agents true contextual awareness
             telemetry["http_status"] = response.status_code
-            telemetry["http_body"] = response.text[:2000] # Cap length to avoid token bloat
+            telemetry["http_body"] = response.text[:10000] # Cap length to avoid token bloat
             # If there was a server error, attach the PHP error log for agent context
             if response.status_code >= 500 or "error" in telemetry:
-                error_log_path = "/tmp/anota_php_error.log"
+                error_log_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "anota_php_error.log"))
                 if os.path.exists(error_log_path):
                     try:
                         with open(error_log_path, "r") as ef:
@@ -156,9 +248,19 @@ if (is_file($file) && strpos($file, '.php') !== false) {{
                             telemetry["runtime_error"] = "".join(lines)
                     except Exception:
                         pass
-            return telemetry, dict(self.client.cookies)
+            # Extract cookies safely to avoid httpx.CookieConflict
+            final_cookies = {}
+            for cookie in self.client.cookies.jar:
+                final_cookies[cookie.name] = cookie.value
+            return telemetry, final_cookies
         except Exception as e:
-            return {"error": str(e)}, dict(self.client.cookies)
+            # Extract cookies safely here too
+            err_cookies = {}
+            try:
+                for cookie in self.client.cookies.jar:
+                    err_cookies[cookie.name] = cookie.value
+            except: pass
+            return {"error": str(e)}, err_cookies
 
     def _get_include_path(self, script_path, repo_root):
         script_dir = os.path.dirname(script_path)

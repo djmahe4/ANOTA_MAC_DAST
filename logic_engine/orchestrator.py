@@ -26,6 +26,8 @@ class AgentState(TypedDict):
     trace_id: str
     original_trace_id: str
     target_script: str
+    target_queue: List[str] # New: list of discovered entrypoints
+    completed_targets: List[str] # New: list of finished targets
     context: dict
     blm: dict
     attack_hypothesis: dict
@@ -44,8 +46,9 @@ class AgentOrchestrator:
         self.db = BLMDatabase(db_path)
         self.project_name = project_name
         self.codebase = CodebaseMemoryClient(project_name=project_name)
+        self.projector = KnowledgeProjector()
         # Ensure codebase client knows the root path if it can be inferred
-        self.memory = MemoryController(self.db, self.codebase)
+        self.memory = MemoryController(self.db, self.codebase, self.projector)
         self.generator = BLMGenerator(db_path=db_path, memory_controller=self.memory)
         self.discovery_agent = DiscoveryAgent(self.memory)
         self.logic_model_agent = LogicModelingAgent(self.memory)
@@ -61,21 +64,44 @@ class AgentOrchestrator:
     async def static_discovery(self, state: AgentState):
         """
         Phase 1: Queries codebase-memory-mcp to extract the Business Logic Model
-        before any dynamic execution occurs. Populates the Vault.
+        and discovers ALL application entrypoints. Populates the target queue.
         """
         import os
         import json
         
-        target = state.get("target_script", "")
-        # Use codebase MCP to get architecture and structural dependencies
-        architecture = self.memory.codebase.get_architecture()
-        deps = self.memory.codebase.search(query=f"dependencies of {target}", search_type="graph") if target else []
+        # 1. Discover all entrypoints via knowledge graph
+        # We search for all File nodes that look like index.php or are designated as entry points
+        all_files = self.memory.codebase.search(name_pattern=".*index\\.php$", label="File", search_type="graph", limit=100)
         
-        # Construct the initial static BLM
+        target_queue = []
+        if isinstance(all_files, list):
+            for f in all_files:
+                path = f.get("file_path") or f.get("name")
+                if path and "vulnerabilities" in path:
+                    target_queue.append(path)
+        
+        if not target_queue:
+            # Fallback if graph search fails or returns nothing
+            target_queue = [state.get("target_script")] if state.get("target_script") else []
+
+        # 2. Get architecture overview for initial BLM
+        architecture = self.memory.codebase.get_architecture()
+        
+        # 3. Extract Business Rules across all discovered targets
+        from scripts.agents.business_rule_extractor import BusinessRuleExtractor
+        extractor = BusinessRuleExtractor(self.codebase, self.llm)
+        all_rules = []
+        for target_path in target_queue:
+            # Get category (e.g. 'csrf') from path
+            cat = target_path.split("/")[-2] if "/" in target_path else target_path
+            rules = await extractor.extract(target_path, category_path=f"vulnerabilities/{cat}")
+            all_rules.extend(rules)
+
+        # Construct the initial static BLM with prerequisites
         blm_data = {
-            "target": target,
-            "architecture": architecture,
-            "structural_dependencies": deps
+            "discovered_targets": target_queue,
+            "business_rules": all_rules,
+            "architecture": architecture
         }
         
         # Ensure Vault directories exist
@@ -85,13 +111,67 @@ class AgentOrchestrator:
         vault_path = "Vault/States/business_logic_model.json"
         with open(vault_path, "w") as f:
             json.dump(blm_data, f, indent=2)
+        
+        # Log to SessionLog.md
+        self._log_agent_turn("static_discovery", state, blm_data)
             
-        state["next_action"] = "analyze_trace" # Move to analysis phase
-        return state
+        return {
+            "target_queue": target_queue,
+            "completed_targets": [],
+            "blm": blm_data,
+            "next_action": "initial_telemetry_capture" 
+        }
+
+    async def initial_telemetry_capture(self, state: AgentState):
+        """
+        Phase 0: Ensures a baseline trace exists in the database for the current target.
+        """
+        import os
+        from datetime import datetime
+
+        # 1. Pull next target from queue if current target is done or missing
+        target_queue = state.get("target_queue", [])
+        target_script = state.get("target_script")
+        
+        if not target_script and target_queue:
+            target_script = target_queue[0]
+            # Create a unique trace ID for this specific target
+            # Use relative path as suffix to avoid collision
+            rel_path = os.path.relpath(target_script, self.codebase.root_path).replace("/", "_")
+            trace_id = f"init-trace-{rel_path}"
+        else:
+            trace_id = state.get("trace_id")
+
+        if not target_script:
+            return {"next_action": END}
+
+        # Check if already ingested
+        observation = self.memory.get_observation(trace_id)
+        if not observation:
+            print(f" [*] Trace {trace_id} not found, capturing baseline for {target_script}...")
+            telemetry, _ = await self.executor.php_runner.run(
+                target_script, 
+                use_http=True, 
+                repo_root=self.codebase.root_path
+            )
+            telemetry.update({
+                "trace_id": trace_id,
+                "timestamp": datetime.now().isoformat(),
+                "source": "php"
+            })
+            await self.generator.ingest(telemetry, action_name=target_script)
+
+        return {
+            "target_script": target_script,
+            "trace_id": trace_id,
+            "original_trace_id": trace_id,
+            "next_action": "analyze_trace"
+        }
 
     def _setup_graph(self):
         workflow = StateGraph(AgentState)
         # Define Nodes
+        workflow.add_node("initial_telemetry_capture", self.initial_telemetry_capture)
         workflow.add_node("static_discovery", self.static_discovery)
         workflow.add_node("analyze_trace", self.analyze_trace)
         workflow.add_node("discovery", self.discovery)
@@ -99,14 +179,17 @@ class AgentOrchestrator:
         workflow.add_node("generate_attack", self.generate_attack)
         workflow.add_node("validate_attack", self.validate_attack)
         workflow.add_node("promote_knowledge", self.promote_knowledge)
+
         # Helper for conditional routing
         def router(state):
             next_node = state.get("next_action")
             if next_node == "END" or not next_node:
                 return END
             return next_node
-        # Define Edges: Static Discovery is the new entry point
-        workflow.set_entry_point("static_discovery")
+
+        # Define Edges
+        workflow.set_entry_point("initial_telemetry_capture")
+        workflow.add_conditional_edges("initial_telemetry_capture", router)
         workflow.add_conditional_edges("static_discovery", router)
         workflow.add_conditional_edges("analyze_trace", router)
         workflow.add_conditional_edges("discovery", router)
@@ -114,7 +197,9 @@ class AgentOrchestrator:
         workflow.add_conditional_edges("generate_attack", router)
         workflow.add_conditional_edges("validate_attack", router)
         workflow.add_conditional_edges("promote_knowledge", router)
+
         self.app = workflow.compile()
+
 
     def _log_agent_turn(self, node_name, state, output):
         """
@@ -173,6 +258,8 @@ class AgentOrchestrator:
             if not original_trace_id:
                 original_trace_id = state["trace_id"]
             trace_id = state["trace_id"]
+            current_trace_id = trace_id
+            
             results = await self.discovery_agent.get_contexts(trace_id)
             setup_actions = results.get("setup_actions", []) if isinstance(results, dict) else []
             contexts = results.get("contexts", [{}]) if isinstance(results, dict) else results if isinstance(results, list) else [{}]
@@ -208,6 +295,12 @@ class AgentOrchestrator:
                     current_trace_id = post_setup_trace_id
             # Update state with the first (most likely) context
             active_env = contexts[0] if contexts else {}
+            
+            # Project detected targets to Vault/Actions/
+            if "targets" in active_env:
+                for target in active_env["targets"]:
+                    self.projector.materialize_action(target.replace("/", "_"), f"Discovered target path: {target}")
+
             # FINAL RE-RUN: Ensure we have a trace that actually reflects this active_env
             # This guarantees the AttackGenerator sees the deepest possible code path (e.g. bypassing login)
             target_script = state.get("target_script")
@@ -252,7 +345,7 @@ class AgentOrchestrator:
         """
         try:
             trace_id = state["trace_id"]
-            print(f" [*] Building Business Logic Model from trace {trace_id}...")
+            print(f" [*] Building Business Logic Model from trace ID: '{trace_id}'...")
             blm = await self.logic_model_agent.build_model(trace_id)
             print(f" [*] BLM Flow: {blm.get('logic_flow')}")
             res = {
@@ -277,7 +370,7 @@ class AgentOrchestrator:
             hypothesis = await self.attack_gen.generate(trace_id, state["task"], blm=state.get("blm"))
             res = {
                 "attack_hypothesis": hypothesis,
-                "next_action": "validate"
+                "next_action": "validate_attack"
             }
             self._log_agent_turn("generate_attack", state, res)
             return res
@@ -325,7 +418,7 @@ class AgentOrchestrator:
                 "verdict": verdict,
                 "repro_script": repro_script,
                 "findings": findings,
-                "next_action": "promote"
+                "next_action": "promote_knowledge"
             }
             self._log_agent_turn("validate_attack", state, res)
             return res
@@ -338,7 +431,7 @@ class AgentOrchestrator:
 
     async def promote_knowledge(self, state: AgentState):
         """
-        Agent node: Curates confirmed finding into the Obsidian Vault.
+        Agent node: Curates confirmed finding into the Obsidian Vault and moves to next target.
         """
         try:
             verdict = state.get("verdict", {})
@@ -362,7 +455,28 @@ class AgentOrchestrator:
                 self.projector.materialize_finding(promotion_data)
         except Exception as e:
             print(f" [!] Error in promote_knowledge node: {e}")
-        return {"next_action": END}
+        
+        # Iterative Traversal: Move to next target
+        target_queue = list(state.get("target_queue", []))
+        completed = list(state.get("completed_targets", []))
+        
+        current_target = state.get("target_script")
+        if current_target in target_queue:
+            target_queue.remove(current_target)
+            completed.append(current_target)
+            
+        if target_queue:
+            print(f" [*] Target {current_target} processed. {len(target_queue)} targets remaining.")
+            return {
+                "target_queue": target_queue,
+                "completed_targets": completed,
+                "target_script": None, # Reset for next capture
+                "trace_id": None,
+                "next_action": "initial_telemetry_capture"
+            }
+        else:
+            print("[*] All targets processed.")
+            return {"next_action": END}
 
 # --- iii-engine Integration ---
 
