@@ -187,12 +187,16 @@ function anota_init() {
             }
 
             // Handle HTTP Method & Params
-            if (isset($data['GET'])) $_GET = array_merge($_GET, $data['GET']);
+            if (isset($data['GET']) && is_array($data['GET'])) {
+                $_GET = array_merge($_GET, $data['GET']);
+            }
             if (isset($data['POST'])) {
-                $_POST = array_merge($_POST, $data['POST']);
+                if (is_array($data['POST'])) {
+                    $_POST = array_merge($_POST, $data['POST']);
+                }
                 $_SERVER['REQUEST_METHOD'] = 'POST';
             }
-            if (isset($data['COOKIE'])) {
+            if (isset($data['COOKIE']) && is_array($data['COOKIE'])) {
                 $_COOKIE = array_merge($_COOKIE, $data['COOKIE']);
             }
             $_REQUEST = array_merge($_REQUEST, $_GET, $_POST);

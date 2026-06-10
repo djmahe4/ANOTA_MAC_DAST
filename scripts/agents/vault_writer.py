@@ -59,6 +59,8 @@ class VaultWriter:
         target: str,
         rules: list[dict],
         verdict: dict[str, Any],
+        flow: dict[str, Any] = None,
+        trace: dict[str, Any] = None
     ) -> str:
         """
         Write a vulnerability finding report to Vault/Findings/.
@@ -79,9 +81,37 @@ class VaultWriter:
             f"| Confidence | {verdict.get('confidence', 0.0):.2f} |",
             f"| Telemetry Match | {verdict.get('telemetry_match', 0.0):.2f} |",
             f"\n**Reasoning:** {verdict.get('reasoning', 'N/A')}\n",
+        ]
+
+        if flow:
+            lines += [
+                "\n### Data Flow Path\n",
+                f"**Source:** `{flow.get('source')}`\n",
+                f"**Sink:** `{flow.get('sink')}`\n",
+                "**Logic Path:**\n"
+            ]
+            for step in flow.get('path', []):
+                lines.append(f"1. {step}")
+            lines.append(f"\n**Vulnerability Type:** {flow.get('vulnerability_type')}\n")
+
+        if trace:
+            lines += [
+                "\n### Execution Evidence (Real Trace)\n",
+                f"- **HTTP Status:** {trace.get('http_status')}",
+                f"- **Files Hit:** {len(trace.get('coverage', {}))}",
+                "\n**Logical Coverage hotspot:**\n",
+            ]
+            # List hit files (basenames)
+            for f in sorted(trace.get('coverage', {}).keys())[:10]:
+                lines.append(f"- `{os.path.basename(f)}`")
+            
+            if "runtime_error" in trace:
+                lines += ["\n**Runtime Errors:**\n", "```", trace["runtime_error"], "```"]
+
+        lines += [
             "\n---\n",
             "## Business Rules\n",
-            "| ID | Condition | Enforcement Point | Sink | Confidence |",
+            "| ID | Condition | Enforcement Point | State Carriers | Confidence |",
             "| :--- | :--- | :--- | :--- | :--- |",
         ]
 
@@ -90,7 +120,7 @@ class VaultWriter:
                 f"| {rule.get('id','?')} "
                 f"| {rule.get('condition','?')} "
                 f"| {rule.get('enforcement_point','?')} "
-                f"| {rule.get('sink','?')} "
+                f"| {', '.join(rule.get('state_carriers', []))} "
                 f"| {rule.get('confidence', 0.0):.2f} |"
             )
 

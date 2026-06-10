@@ -96,8 +96,8 @@ async def run_pipeline(repo_path: str):
     flow_agent = DataFlowAgent(codebase, reasoning_llm)
     all_findings = []
     
-    # Process only a subset for this simulation to stay focused
-    target_challenges = [c for c in challenges if c['name'] in ['csrf', 'sqli', 'brute', 'exec']]
+    # Process all discovered challenges for a full realistic scan
+    target_challenges = challenges
     
     for challenge in target_challenges:
         print(f"\n  [>] Analyzing Challenge: {challenge['name']} ({challenge['path']})")
@@ -117,51 +117,92 @@ async def run_pipeline(repo_path: str):
         fsm = await fsm_builder.build(combined_rules, f"{target_name}-{challenge['name']}")
         
         # D. Real Telemetry Validation
-        print(f"    - Validating with real telemetry...")
+        print(f"    - Validating identified data flows...")
         php_runner = PHPRunner()
         abs_repo = os.path.abspath(repo_path)
         
-        # Solve prerequisites: Inject required state
-        # In this refactor, we always inject auth bypass and low security
-        injected_env = {
-            "DISABLE_AUTHENTICATION": "true", 
-            "security": "low",
-            "DBMS": "MySQL"
-        }
-        
-        real_trace, _ = await php_runner.run(
-            challenge['path'],
-            use_http=True,
-            repo_root=abs_repo,
-            env=injected_env
-        )
-        
-        validator = ValidatorAgent()
-        hypothesis = {
-            "vulnerability_type": "Business Logic Abuse",
-            "target_action": challenge['path'],
-            "description": f"Abuse {challenge['name']} logic by satisfying prerequisites.",
-            "expected_outcome": "Reach logical sink."
-        }
-        
-        verdict = await validator.validate(hypothesis, real_trace)
-        print(f"    - Verdict: {verdict.get('verdict')} (Confidence: {verdict.get('confidence')})")
-        
-        all_findings.append({
-            "challenge": challenge['name'],
-            "rules": challenge_rules,
-            "fsm": fsm,
-            "verdict": verdict
-        })
+        flows = flow_data.get("flows", [])
+        if not flows:
+            # Fallback to index.php if no flows identified
+            flows = [{"target_script": challenge['path'], "http_method": "GET", "payload_type": "form-data"}]
+
+        for flow in flows[:2]: # Limit to top 2 flows for efficiency
+            flow_script = flow.get("target_script") or challenge['path']
+            # If the LLM returned just 'change_user_details.php' without the folder path, prepend it
+            if "/" not in flow_script and flow_script != challenge['path']:
+                flow_script = f"vulnerabilities/{challenge['name']}/{flow_script}"
+                
+            target_script = flow_script
+            method = flow.get("http_method") or "GET"
+            p_type = flow.get("payload_type") or "form-data"
+            
+            print(f"     [>] Testing Flow: {flow.get('id')} ({method} {target_script}, Type: {p_type})")
+            
+            # Solve prerequisites: Inject required state
+            injected_env = {
+                "DISABLE_AUTHENTICATION": "true", 
+                "security": "low",
+                "DBMS": "MySQL"
+            }
+            
+            # Construct payload
+            params = {}
+            if method.upper() == "POST":
+                if p_type == "JSON":
+                    # Mock a generic JSON payload for IDOR/Bypass tests
+                    params = {"POST": json.dumps({"id": "1", "user": "admin", "first_name": "MAC", "surname": "DAST"})}
+                else:
+                    # Mock a generic form payload
+                    params = {"POST": {"submit": "1", "id": "1", "username": "admin", "password": "password"}}
+            
+            real_trace, _ = await php_runner.run(
+                target_script,
+                use_http=True,
+                repo_root=abs_repo,
+                env=injected_env,
+                params=params
+            )
+            
+            validator = ValidatorAgent()
+            hypothesis = {
+                "vulnerability_type": flow.get("vulnerability_type", "Business Logic Abuse"),
+                "target_action": target_script,
+                "method": method,
+                "description": f"Abuse {challenge['name']} logic via {flow.get('id')}.",
+                "expected_outcome": "Reach logical sink."
+            }
+            
+            verdict = await validator.validate(hypothesis, real_trace)
+            print(f"     [+] Verdict: {verdict.get('verdict')} (Confidence: {verdict.get('confidence')})")
+            
+            all_findings.append({
+                "challenge": challenge['name'],
+                "flow_id": flow.get("id"),
+                "target": target_script,
+                "rules": challenge_rules,
+                "fsm": fsm,
+                "verdict": verdict,
+                "trace": real_trace
+            })
 
     # 5. Persist to Vault
     print("\n[+] Step 4: Persisting findings to Vault...")
     writer = VaultWriter(vault_root=vault_root)
-    # (Simplified for multi-challenge)
+    
     for finding in all_findings:
-        writer.write_finding(f"{target_name}-{finding['challenge']}", finding['rules'], finding['verdict'])
-
-    print("\n[+] Pipeline run complete. ✓")
+        # Resolve the specific flow data for this finding
+        flow = next((f for f in flow_data.get("flows", []) if f.get("id") == finding.get("flow_id")), None)
+        
+        writer.write_finding(
+            f"{target_name}-{finding['challenge']}-{finding['flow_id']}", 
+            finding['rules'], 
+            finding['verdict'],
+            flow=flow,
+            trace=finding.get("trace")
+        )
+    
+    # Save the global FSM for the repo
+    writer.write_state_diagram(target_name, fsm)
 
 
 def main():
