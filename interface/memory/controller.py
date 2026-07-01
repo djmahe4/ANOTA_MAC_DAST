@@ -179,7 +179,8 @@ class MemoryController:
             print(f" [!] WARNING: Trace size ({len(raw_trace)} chars) exceeds single-pass limit ({limit}). Initiating tiered logic reassessment...")
             
             # 1. Chunked Reassessment
-            chunks = [raw_trace[i:i + limit] for i in range(0, len(raw_trace), limit)]
+            from interface.memory.chunker import chunk_trace
+            chunks = chunk_trace(raw_trace, limit)
             chunk_summaries = []
             
             for idx, chunk in enumerate(chunks):
