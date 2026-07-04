@@ -25,4 +25,5 @@ bitflags! {
     }
 }
 
-pub const STR_MAX_LENGTH: usize = 256;
+pub const EBPF_STR_MAX_LENGTH: usize = 256;
+pub const CLI_STR_MAX_LENGTH: usize = 65536;

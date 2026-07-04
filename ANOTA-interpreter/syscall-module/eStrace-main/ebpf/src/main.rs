@@ -10,7 +10,7 @@ use aya_bpf::{
     maps::{HashMap, PerfEventByteArray},
     programs::TracePointContext,
 };
-use common::{ArgType, STR_MAX_LENGTH};
+use common::{ArgType, EBPF_STR_MAX_LENGTH};
 use core::cmp::min;
 
 #[map]
@@ -45,7 +45,7 @@ fn enter_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
     } {
         return Ok(());
     }
-    let mut send_byte = [0u8; 19 + STR_MAX_LENGTH];
+    let mut send_byte = [0u8; 19 + EBPF_STR_MAX_LENGTH];
     let syscall_number = unsafe { ctx.read_at::<u64>(8)? };
     send_byte[1..9].copy_from_slice(&pid_tid.to_le_bytes());
     send_byte[9..17].copy_from_slice(&syscall_number.to_le_bytes());
@@ -68,7 +68,7 @@ fn enter_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
                 let slice = unsafe {
                     bpf_probe_read_user_str_bytes(
                         args[i] as *const u8,
-                        &mut send_byte[19..19 + STR_MAX_LENGTH],
+                        &mut send_byte[19..19 + EBPF_STR_MAX_LENGTH],
                     )
                 };
                 // additional_size = slice.map_or(0, |s|s.len());
@@ -87,7 +87,7 @@ fn enter_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
                     let index = size_info as usize;
                     additional_size = if index >= 6 { 0 } else { args[index] }
                 }
-                additional_size = min(additional_size, STR_MAX_LENGTH);
+                additional_size = min(additional_size, EBPF_STR_MAX_LENGTH);
                 if additional_size > 0 {
                     let r = unsafe {
                         bpf_probe_read_buf(
@@ -121,7 +121,7 @@ fn exit_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
     } {
         return Ok(());
     }
-    let mut send_byte = [0u8; 19 + STR_MAX_LENGTH];
+    let mut send_byte = [0u8; 19 + EBPF_STR_MAX_LENGTH];
     let syscall_number = unsafe { ctx.read_at::<u64>(8)? };
     let ret = unsafe { ctx.read_at::<usize>(16)? };
     let send_ret = || {
@@ -156,7 +156,7 @@ fn exit_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
                 let slice = unsafe {
                     bpf_probe_read_user_str_bytes(
                         args[i] as *const u8,
-                        &mut send_byte[19..19 + STR_MAX_LENGTH],
+                        &mut send_byte[19..19 + EBPF_STR_MAX_LENGTH],
                     )
                 };
                 additional_size = if let Ok(slice) = slice {
@@ -181,7 +181,7 @@ fn exit_syscall_inner(ctx: TracePointContext) -> Result<(), i64> {
                     }
                 };
 
-                additional_size = min(additional_size, STR_MAX_LENGTH);
+                additional_size = min(additional_size, EBPF_STR_MAX_LENGTH);
                 if additional_size > 0 {
                     let r = unsafe {
                         bpf_probe_read_buf(

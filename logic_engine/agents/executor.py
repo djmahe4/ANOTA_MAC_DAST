@@ -5,9 +5,9 @@ class AttackExecutor:
     """
     Executes logic attack hypotheses using the appropriate physical harness.
     """
-    def __init__(self, php_runner=None, cpp_harness=None):
-        self.php_runner = php_runner
-        self.cpp_harness = cpp_harness
+    def __init__(self, pipeline=None):
+        self.pipeline = pipeline
+        self.cpp_harness = None
 
     async def execute(self, hypothesis, env=None, session=None, repo_root=None):
         """
@@ -44,17 +44,15 @@ class AttackExecutor:
                 elif isinstance(value, dict) and isinstance(mutations[key], dict):
                     mutations[key].update(value)
         if source == "php":
-            if self.php_runner:
-                # Use HTTP mode for more realistic business logic exploitation
-                # Passing 'env' explicitly as None because it's now merged into mutations
-                telemetry, new_session = await self.php_runner.run(
-                    target, 
-                    params=mutations, 
-                    env=None, 
-                    session=session, 
-                    use_http=True,
-                    repo_root=repo_root
-                )
+            if self.pipeline:
+                # Use the validation pipeline for realistic business logic exploitation
+                result = self.pipeline.execute_payload(target, mutations)
+                # Map result to expected telemetry format
+                telemetry = {
+                    "state": {"output": result["output"]},
+                    "violation_detected": result["violation_detected"]
+                }
+                new_session = {} # Pipeline manages session internally for now
                 return telemetry, new_session
         return {"error": "Execution failed"}, {}
 

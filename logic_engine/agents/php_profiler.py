@@ -117,8 +117,9 @@ class PHPProfiler:
             
             # Fallback: Static analysis if PHP fails or returns empty
             if not files:
+                content = ""
                 with open(script_path, "r") as f:
-                    content = f.read()
+                    for line in f: content += line
                 # Find common patterns like require_once('../path')
                 static_matches = re.findall(r"(?:include|require)(?:_once)?\s*\(['\"](.*?)['\"]\)", content)
                 for sm in static_matches:
@@ -137,8 +138,9 @@ class PHPProfiler:
         """
         file_path = os.path.abspath(file_path)
         try:
+            content = ""
             with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                content = f.read()
+                for line in f: content += line
                 
             # Remove multi-line comments
             content = re.sub(r'/\*.*?\*/', '', content, flags=re.DOTALL)

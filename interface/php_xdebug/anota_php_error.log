@@ -2482,3 +2482,261 @@ Stack trace:
 #0 /tmp/anota_router_1781102512.php(19): require()
 #1 {main}
   thrown in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 29
+[01-Jul-2026 18:29:43 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:29:50 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:29:50 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:29:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:29:50 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:29:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:29:50 UTC] PHP Warning:  Undefined array key "user_token" in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 5
+[01-Jul-2026 18:29:50 UTC] PHP Warning:  Undefined array key "session_token" in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 5
+[01-Jul-2026 18:29:50 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'dvwa.guestbook' doesn't exist in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php:22
+Stack trace:
+#0 /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php(22): PDO->prepare()
+#1 /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php(37): require_once('...')
+#2 /tmp/anota_router_1782930583.php(19): require('...')
+#3 {main}
+  thrown in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 22
+[01-Jul-2026 18:30:07 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:14 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:14 UTC] PHP Warning:  Undefined array key "user_token" in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 5
+[01-Jul-2026 18:30:14 UTC] PHP Warning:  Undefined array key "session_token" in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 5
+[01-Jul-2026 18:30:14 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'dvwa.guestbook' doesn't exist in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php:22
+Stack trace:
+#0 /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php(22): PDO->prepare()
+#1 /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php(37): require_once('...')
+#2 /tmp/anota_router_1782930607.php(19): require('...')
+#3 {main}
+  thrown in /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/source/impossible.php on line 22
+[01-Jul-2026 18:30:51 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:30:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:43 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:36:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:01 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] URI: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:37:08 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/xss_s/index.php
+[01-Jul-2026 18:40:50 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] REQUEST_URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] URI: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] PHP_SELF: /setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/setup.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/sqli/
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] URI: /vulnerabilities/sqli/
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/sqli/index.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/sqli/index.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/sqli/
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities/sqli/
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] URI: /vulnerabilities/sqli/
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/sqli/index.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] PHP_SELF: /vulnerabilities/sqli/index.php
+[01-Jul-2026 18:40:57 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/sqli/
+[01-Jul-2026 18:49:39 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:49:41 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:49:41 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:49:41 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:49:41 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:49:41 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:08 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:52:10 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:10 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:10 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:52:10 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:10 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:20 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:20 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:20 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:52:20 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:20 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:52:41 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:10 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[01-Jul-2026 18:53:12 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:12 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:12 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:53:12 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:12 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:21 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:21 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:21 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:53:21 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:21 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] REQUEST_URI: //home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] URI: /kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] REQUEST_URI: //home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] URI: /kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:42 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/csrf/index.php
+[01-Jul-2026 18:53:53 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:53:53 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:53:53 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:53:53 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:53:53 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:10 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:10 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:10 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:54:10 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:10 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:19 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:19 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:19 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:54:19 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:19 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:41 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:50 UTC] [ROUTER DEBUG] REQUEST_URI: /Javascript_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:50 UTC] [ROUTER DEBUG] URI: /Javascript_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:50 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[01-Jul-2026 18:54:50 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Javascript_Index_Dvwasecuritylevelget___default.md
+[01-Jul-2026 18:54:50 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Javascript_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:08:14 UTC] PHP Warning:  JIT is incompatible with third party extensions that override zend_execute_ex(). JIT disabled. in Unknown on line 0
+[02-Jul-2026 07:08:16 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:16 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:16 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:08:16 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:16 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:32 UTC] [ROUTER DEBUG] REQUEST_URI: /vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:32 UTC] [ROUTER DEBUG] URI: /vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:32 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:08:32 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:32 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities_csp_source_impossible_php.md
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] REQUEST_URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] REQUEST_URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:08:58 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:09:32 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:32 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:32 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:09:32 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:32 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:45 UTC] [ROUTER DEBUG] REQUEST_URI: /Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:45 UTC] [ROUTER DEBUG] URI: /Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:45 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:09:45 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:09:45 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/Api_Index_Dvwasecuritylevelget___default.md
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] REQUEST_URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] REQUEST_URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] URI: /home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] SCRIPT_FILENAME: /home/kali/Desktop/mac-blm-dast/eval/dvwa/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] PHP_SELF: /index.php/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php
+[02-Jul-2026 07:10:10 UTC] [ROUTER DEBUG] Constructed file path: /home/kali/Desktop/mac-blm-dast/eval/dvwa/home/kali/Desktop/mac-blm-dast/eval/dvwa/vulnerabilities/authbypass/index.php

@@ -8,9 +8,7 @@ from logic_engine.agent_config import AgentConfig
 from interface.blm.db import BLMDatabase
 from interface.blm.generator import BLMGenerator
 from interface.memory.codebase import CodebaseMemoryClient
-
 from interface.memory.controller import MemoryController
-
 from logic_engine.agents.attack_gen import AttackGenerator
 from logic_engine.agents.validator import ValidatorAgent
 from logic_engine.agents.executor import AttackExecutor
@@ -19,6 +17,18 @@ from logic_engine.agents.discovery import DiscoveryAgent
 from logic_engine.agents.logic_model import LogicModelingAgent
 from logic_engine.agents.knowledge import KnowledgeAgent
 from interface.memory.projector import KnowledgeProjector
+from logic_engine.agents.vuln_validation_pipeline import VulnValidationPipeline
+import os
+import json
+from scripts.agents.business_rule_extractor import BusinessRuleExtractor
+import os
+from datetime import datetime
+from datetime import datetime
+from logic_engine.agents.setup import SetupAgent
+from datetime import datetime
+from datetime import datetime
+import signal
+import time
 
 # Define the shared state for the graph
 class AgentState(TypedDict):
@@ -42,10 +52,28 @@ class AgentOrchestrator:
     Supervisor that manages the MAC-DAST agent swarm using LangGraph.
     Integrated with iii-engine for durable execution.
     """
-    def __init__(self, db_path="data/blm.db", project_name="anota_target"):
+    def __init__(self, project_name="anota_target", repo_path="eval/dvwa", knowledge_base_path="../Qbrain/obsidian_vault", db_path="data/blm.db"):
+        self.repo_path = repo_path
+        self.knowledge_base_path = knowledge_base_path
+        # Read prerequisites
+        self.prerequisites = {}
+        if os.path.exists(os.path.join(knowledge_base_path, "rules/prerequisites.md")):
+            with open(os.path.join(knowledge_base_path, "rules/prerequisites.md"), "r") as f:
+                self.prerequisites = f.read()
+        # Load Archetypes
+        self.archetypes = ""
+        if os.path.exists(os.path.join(knowledge_base_path, "rules/archetypes.md")):
+            with open(os.path.join(knowledge_base_path, "rules/archetypes.md"), "r") as f:
+                self.archetypes = f.read()
+        # Load Hotspots
+        self.hotspots = ""
+        if os.path.exists(os.path.join(knowledge_base_path, "rules/hotspots.md")):
+            with open(os.path.join(knowledge_base_path, "rules/hotspots.md"), "r") as f:
+                self.hotspots = f.read()
         self.db = BLMDatabase(db_path)
+        self.initial_state = None
         self.project_name = project_name
-        self.codebase = CodebaseMemoryClient(project_name=project_name)
+        self.codebase = CodebaseMemoryClient(project_name=project_name, root_path=repo_path)
         self.projector = KnowledgeProjector()
         # Ensure codebase client knows the root path if it can be inferred
         self.memory = MemoryController(self.db, self.codebase, self.projector)
@@ -53,13 +81,25 @@ class AgentOrchestrator:
         self.discovery_agent = DiscoveryAgent(self.memory)
         self.logic_model_agent = LogicModelingAgent(self.memory)
         self.attack_gen = AttackGenerator(self.memory)
+        from logic_engine.agents.vuln_validation_pipeline import VulnValidationPipeline
+        self.pipeline = VulnValidationPipeline(repo_root=repo_path)
         self.validator = ValidatorAgent()
         self.repro_gen = ReproGenerator()
         self.knowledge_agent = KnowledgeAgent()
         self.projector = KnowledgeProjector()
-        self.executor = AttackExecutor() # Real runners would be injected here
+        self.executor = AttackExecutor(pipeline=self.pipeline)
         self.llm = AgentConfig.get_llm("reasoning")
         self._setup_graph()
+
+    def load_behavioral_models(self):
+        behavior_path = os.path.join(self.knowledge_base_path, "behaviors")
+        behavioral_models = []
+        if os.path.exists(behavior_path):
+            for filename in os.listdir(behavior_path):
+                if filename.endswith(".md"):
+                    with open(os.path.join(behavior_path, filename), "r") as f:
+                        behavioral_models.append({"name": filename, "content": f.read()})
+        return behavioral_models
 
     async def static_discovery(self, state: AgentState):
         """
@@ -70,7 +110,6 @@ class AgentOrchestrator:
         import json
         
         # 1. Discover all entrypoints via knowledge graph
-        # We search for all File nodes that look like index.php or are designated as entry points
         all_files = self.memory.codebase.search(name_pattern=".*index\\.php$", label="File", search_type="graph", limit=100)
         
         target_queue = []
@@ -80,9 +119,11 @@ class AgentOrchestrator:
                 if path and "vulnerabilities" in path:
                     target_queue.append(path)
         
+        # 4. Load behavioral models
+        behavioral_models = self.load_behavioral_models()
+        
         if not target_queue:
-            # Fallback if graph search fails or returns nothing
-            target_queue = [state.get("target_script")] if state.get("target_script") else []
+            target_queue = [m["name"] for m in behavioral_models]
 
         # 2. Get architecture overview for initial BLM
         architecture = self.memory.codebase.get_architecture()
@@ -92,7 +133,6 @@ class AgentOrchestrator:
         extractor = BusinessRuleExtractor(self.codebase, self.llm)
         all_rules = []
         for target_path in target_queue:
-            # Get category (e.g. 'csrf') from path
             cat = target_path.split("/")[-2] if "/" in target_path else target_path
             rules = await extractor.extract(target_path, category_path=f"vulnerabilities/{cat}")
             all_rules.extend(rules)
@@ -101,7 +141,8 @@ class AgentOrchestrator:
         blm_data = {
             "discovered_targets": target_queue,
             "business_rules": all_rules,
-            "architecture": architecture
+            "architecture": architecture,
+            "behavioral_models": behavioral_models
         }
         
         # Ensure Vault directories exist
@@ -126,6 +167,10 @@ class AgentOrchestrator:
         """
         Phase 0: Ensures a baseline trace exists in the database for the current target.
         """
+        
+        # Initialize environment using prerequisities
+        if self.prerequisites:
+             print(f"[*] Initializing environment with prerequisites from: {self.knowledge_base_path}/rules/prerequisites.md")
         import os
         from datetime import datetime
 
@@ -188,9 +233,9 @@ class AgentOrchestrator:
             return next_node
 
         # Define Edges
-        workflow.set_entry_point("initial_telemetry_capture")
-        workflow.add_conditional_edges("initial_telemetry_capture", router)
+        workflow.set_entry_point("static_discovery")
         workflow.add_conditional_edges("static_discovery", router)
+        workflow.add_conditional_edges("initial_telemetry_capture", router)
         workflow.add_conditional_edges("analyze_trace", router)
         workflow.add_conditional_edges("discovery", router)
         workflow.add_conditional_edges("logic_modeling", router)

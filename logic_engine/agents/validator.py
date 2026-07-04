@@ -9,6 +9,8 @@ class ValidatorAgent:
     Acts as a 'Critic' to eliminate false positives.
     """
     def __init__(self):
+        from logic_engine.agents.vuln_validation_pipeline import VulnValidationPipeline
+        self.pipeline = VulnValidationPipeline()
         # Use reasoning model for critical judgement
         self.llm = AgentConfig.get_llm("reasoning")
         # Load prompt template
@@ -40,14 +42,16 @@ class ValidatorAgent:
         # 2. Objective Telemetry Match Score
         # We check if the 'expected_outcome' string keywords appear in the trace events/state
         telemetry_score = self._compute_telemetry_match(hypothesis.get("expected_outcome", ""), trace)
+        # 2.5 Pipeline Violation Detection
+        pipeline_violation = trace.get("violation_detected", False)
         
         # 3. Final Weighted Confidence
-        # 60% LLM judgment, 40% objective telemetry match
         llm_conf = float(verdict_data.get("confidence", 0.5))
-        final_confidence = (llm_conf * 0.6) + (telemetry_score * 0.4)
+        final_confidence = (llm_conf * 0.5) + (telemetry_score * 0.3) + (0.2 if pipeline_violation else 0.0)
         
         verdict_data["confidence"] = round(final_confidence, 2)
         verdict_data["telemetry_match"] = round(telemetry_score, 2)
+        verdict_data["pipeline_violation"] = pipeline_violation
         
         return verdict_data
 

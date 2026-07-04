@@ -8,7 +8,7 @@ use aya::{include_bytes_aligned, Bpf};
 use bytes::{Buf, BytesMut};
 use clap::Parser;
 use colored::Colorize;
-use common::STR_MAX_LENGTH;
+use common::CLI_STR_MAX_LENGTH;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::os::unix::process::CommandExt;
@@ -227,7 +227,7 @@ fn init_bpf(args: BpfArg) -> Result<Bpf> {
     for cpu_id in online_cpus()? {
         let mut buf = record.open(cpu_id, Some(4))?;
         tokio::spawn(async move {
-            let mut buffers = vec![BytesMut::with_capacity(19 + STR_MAX_LENGTH); 4096];
+            let mut buffers = vec![BytesMut::with_capacity(19 + CLI_STR_MAX_LENGTH); 4096];
 
             loop {
                 let events = buf.read_events(&mut buffers).await.unwrap();

@@ -45,11 +45,12 @@ class CodeSummarizerAgent:
 
         # 3. Read the actual file content but we don't dump it blindly.
         # If the file is small, we include it. Otherwise, we rely entirely on the MCP extracts.
+        raw_code = ""
         try:
             with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                raw_code = f.read()
+                for line in f: raw_code += line
         except Exception:
-            raw_code = ""
+            pass
 
         code_to_show = raw_code if len(raw_code) < 10000 else f"FILE TOO LARGE. RELY ON EXTRACTED STRUCTURES:\n{structural_context}\n{hotspot_context}"
 

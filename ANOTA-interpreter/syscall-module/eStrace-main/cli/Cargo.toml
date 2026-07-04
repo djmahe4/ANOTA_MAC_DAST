@@ -29,7 +29,7 @@ quote = "1"
 linux-raw-sys = "0.6.3"
 aligners = { version = "0.0.10", default-features = false }
 signal-hook = "0.3"
-async-pidfd = "0.1"
+async-pidfd = "0.1.5"
 
 [[bin]]
 name = "estrace"
